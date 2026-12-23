@@ -6,6 +6,7 @@ import productRoutes from './routes/productRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import stockRoutes from './routes/stockRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
+import alertsRoutes from './routes/alertsRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 const app = express();
@@ -17,6 +18,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/stock', stockRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/alerts', alertsRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
