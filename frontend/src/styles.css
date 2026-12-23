@@ -8,6 +8,7 @@
   .button-primary { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50; }
   .button-secondary { @apply rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50; }
   .button-danger { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50; }
+  .skeleton { @apply animate-pulse rounded-xl bg-slate-100; }
   .card { @apply rounded-2xl border border-slate-200 bg-white shadow-sm; }
   table { @apply w-full min-w-[760px] text-left text-sm; }
   th { @apply bg-slate-50 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-400; }
