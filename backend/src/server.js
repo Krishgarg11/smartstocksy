@@ -1,7 +1,7 @@
-import mongoose from 'mongoose';
 import app from './app.js';
+import { connectDatabase } from './config/db.js';
 import { assertEnvironment, env } from './config/env.js';
 
 assertEnvironment();
-await mongoose.connect(env.mongoUri);
+await connectDatabase();
 app.listen(env.port, () => console.log(`SmartStocksy API listening on port ${env.port}`));

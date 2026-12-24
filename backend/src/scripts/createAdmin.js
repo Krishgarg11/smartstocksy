@@ -1,7 +1,7 @@
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import mongoose from 'mongoose';
-import { env } from '../config/env.js';
+import { connectDatabase } from '../config/db.js';
 import { ensureAdminUser } from '../utils/adminSetup.js';
 
 async function resolveAdminInput() {
@@ -35,12 +35,8 @@ async function resolveAdminInput() {
 }
 
 async function main() {
-  if (!env.mongoUri) {
-    throw new Error('Missing required environment variable: MONGODB_URI');
-  }
-
   const credentials = await resolveAdminInput();
-  await mongoose.connect(env.mongoUri);
+  await connectDatabase();
 
   try {
     const result = await ensureAdminUser(credentials);
