@@ -9,6 +9,7 @@ import {
   Building2,
   ClipboardList,
   Eye,
+  EyeOff,
   FileBarChart,
   History,
   LayoutDashboard,
@@ -278,22 +279,60 @@ function AuthLayout({ title, subtitle, children, footer }) {
   );
 }
 
+function PasswordInput({ label, value, onChange, autoComplete, name = 'password', placeholder = '••••••••', minLength }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <label>
+      {label}
+      <div className="relative mt-1.5">
+        <input
+          className="input mt-0 pr-11"
+          name={name}
+          type={visible ? 'text' : 'password'}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          value={value}
+          minLength={minLength}
+          onChange={onChange}
+          required
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((prev) => !prev)}
+          aria-label={visible ? 'Hide password' : 'Show password'}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+        >
+          {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+        </button>
+      </div>
+    </label>
+  );
+}
+
 function Login() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const remembered = localStorage.getItem('smartstocksy_remembered_email') || '';
+  const [form, setForm] = useState({ email: remembered, password: '' });
+  const [rememberEmail, setRememberEmail] = useState(Boolean(remembered));
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
     setError('');
+    const normalizedEmail = form.email.trim();
+    if (!normalizedEmail) return setError('Please enter your email address.');
+    if (!form.password) return setError('Please enter your password.');
     setSubmitting(true);
     try {
-      const { data } = await api.post('/auth/login', form);
+      const { data } = await api.post('/auth/login', { email: normalizedEmail, password: form.password });
+      if (rememberEmail) localStorage.setItem('smartstocksy_remembered_email', normalizedEmail);
+      else localStorage.removeItem('smartstocksy_remembered_email');
       localStorage.setItem('smartstocksy_token', data.token);
+      if (data.user?.id) localStorage.setItem('smartstocksy_user_id', data.user.id);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Unable to sign in');
+      setError(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Unable to sign in');
     } finally {
       setSubmitting(false);
     }
@@ -312,31 +351,39 @@ function Login() {
         </>
       }
     >
-      <form onSubmit={submit}>
-        {error && <p className="alert-error">{error}</p>}
+      <form onSubmit={submit} method="post">
+        {error && <p className="alert-error" role="alert">{error}</p>}
         <label>
           Email
           <input
             className="input"
+            name="email"
             type="email"
+            autoComplete="username"
             placeholder="you@company.com"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             required
           />
         </label>
-        <label>
-          Password
-          <input
-            className="input"
-            type="password"
-            placeholder="••••••••"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-            required
-          />
-        </label>
-        <button className="button-primary mt-2 w-full" disabled={submitting}>
+        <PasswordInput
+          label="Password"
+          autoComplete="current-password"
+          value={form.password}
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
+        <div className="mb-5 flex items-center justify-between">
+          <label className="mb-0 inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium normal-case tracking-normal text-slate-300">
+            <input
+              type="checkbox"
+              checked={rememberEmail}
+              onChange={(e) => setRememberEmail(e.target.checked)}
+              className="h-4 w-4 rounded border-white/20 bg-[#060913] text-violet-500 focus:ring-violet-500/30"
+            />
+            Remember email
+          </label>
+        </div>
+        <button className="button-primary w-full" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
@@ -353,13 +400,20 @@ function Register() {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
+    if (form.name.trim().length < 2) return setError('Name must be at least 2 characters.');
+    if (form.password.length < 8) return setError('Password must be at least 8 characters.');
     setSubmitting(true);
     try {
-      const { data } = await api.post('/auth/register', form);
+      const { data } = await api.post('/auth/register', {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password
+      });
       localStorage.setItem('smartstocksy_token', data.token);
+      if (data.user?.id) localStorage.setItem('smartstocksy_user_id', data.user.id);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Unable to create account');
+      setError(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Unable to create account');
     } finally {
       setSubmitting(false);
     }
@@ -378,12 +432,15 @@ function Register() {
         </>
       }
     >
-      <form onSubmit={submit}>
-        {error && <p className="alert-error">{error}</p>}
+      <form onSubmit={submit} method="post">
+        {error && <p className="alert-error" role="alert">{error}</p>}
         <label>
           Name
           <input
             className="input"
+            name="name"
+            type="text"
+            autoComplete="name"
             placeholder="Alex Rivera"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -395,25 +452,23 @@ function Register() {
           Email
           <input
             className="input"
+            name="email"
             type="email"
+            autoComplete="email"
             placeholder="you@company.com"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             required
           />
         </label>
-        <label>
-          Password
-          <input
-            className="input"
-            type="password"
-            placeholder="Minimum 8 characters"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-            minLength="8"
-            required
-          />
-        </label>
+        <PasswordInput
+          label="Password"
+          autoComplete="new-password"
+          placeholder="Minimum 8 characters"
+          minLength={8}
+          value={form.password}
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
         <button className="button-primary mt-2 w-full" disabled={submitting}>
           {submitting ? 'Creating workspace…' : 'Create account'}
         </button>
