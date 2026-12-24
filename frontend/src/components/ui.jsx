@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Component, useEffect, useRef, useState } from 'react';
+import { AlertTriangle, ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react';
 
 export function useCountUp(target, duration = 700) {
   const numeric = Number(target) || 0;
@@ -108,6 +108,53 @@ export function EmptyState({ icon: Icon, title, description, action }) {
       <h3 className="text-base font-semibold text-white">{title}</h3>
       {description && <p className="mt-1.5 max-w-sm text-sm text-slate-400">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+export class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#05070e] p-6 text-slate-100">
+          <div className="card max-w-md border-rose-500/30 p-8 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-400/25 bg-rose-500/15 text-rose-300">
+              <AlertTriangle size={22} />
+            </div>
+            <h1 className="text-xl font-bold text-white">Something went wrong</h1>
+            <p className="mt-2 text-sm text-slate-400">
+              An unexpected interface error occurred. Reload the page to restore your workspace.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="button-primary mt-6"
+            >
+              <RefreshCw size={15} /> Reload workspace
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function TableSkeleton({ rows = 4 }) {
+  return (
+    <div className="space-y-3 p-6" aria-busy="true" aria-label="Loading table data">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="skeleton h-12 w-full" />
+      ))}
     </div>
   );
 }

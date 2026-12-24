@@ -33,7 +33,7 @@ import Dashboard from './Dashboard.jsx';
 import Landing from './Landing.jsx';
 import Reports from './Reports.jsx';
 import OnboardingTour from './components/OnboardingTour.jsx';
-import { EmptyState, Modal, PageHeader, Pagination } from './components/ui.jsx';
+import { EmptyState, Modal, PageHeader, Pagination, TableSkeleton } from './components/ui.jsx';
 
 const HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000;
 const HEARTBEAT_MIN_GAP_MS = 90 * 1000;
@@ -796,11 +796,7 @@ function Products() {
 
       <div className="card overflow-hidden">
         {loading ? (
-          <div className="space-y-3 p-6">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="skeleton h-12 w-full" />
-            ))}
-          </div>
+          <TableSkeleton rows={4} />
         ) : products.length === 0 ? (
           <EmptyState
             icon={Package}
@@ -1199,11 +1195,7 @@ function PurchaseOrders() {
           </div>
 
           {loading ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="skeleton h-12 w-full" />
-              ))}
-            </div>
+            <TableSkeleton rows={3} />
           ) : orders.length === 0 ? (
             <EmptyState
               icon={ClipboardList}
@@ -1482,11 +1474,7 @@ function Customers() {
           </div>
 
           {loading ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="skeleton h-12 w-full" />
-              ))}
-            </div>
+            <TableSkeleton rows={3} />
           ) : !customers.length ? (
             <EmptyState
               icon={UserRound}
@@ -1845,11 +1833,7 @@ function SalesOrders() {
           </div>
 
           {loading ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="skeleton h-12 w-full" />
-              ))}
-            </div>
+            <TableSkeleton rows={3} />
           ) : !orders.length ? (
             <EmptyState
               icon={ShoppingCart}
@@ -2123,11 +2107,7 @@ function Suppliers() {
           </div>
 
           {loading ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="skeleton h-12 w-full" />
-              ))}
-            </div>
+            <TableSkeleton rows={3} />
           ) : suppliers.length === 0 ? (
             <EmptyState
               icon={Building2}
@@ -2432,11 +2412,7 @@ function TransactionHistory() {
 
       <div className="card overflow-hidden">
         {loading ? (
-          <div className="space-y-3 p-6">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="skeleton h-12 w-full" />
-            ))}
-          </div>
+          <TableSkeleton rows={4} />
         ) : transactions.length === 0 ? (
           <EmptyState
             icon={History}
@@ -2732,11 +2708,7 @@ function StockManagement() {
             <p className="text-xs text-slate-400">{products.length} products in your inventory</p>
           </div>
           {loading ? (
-            <div className="space-y-3 p-6">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="skeleton h-12 w-full" />
-              ))}
-            </div>
+            <TableSkeleton rows={4} />
           ) : products.length === 0 ? (
             <EmptyState
               icon={Boxes}
