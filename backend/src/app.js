@@ -9,6 +9,7 @@ import dashboardRoutes from './routes/dashboardRoutes.js';
 import alertsRoutes from './routes/alertsRoutes.js';
 import supplierRoutes from './routes/supplierRoutes.js';
 import purchaseOrderRoutes from './routes/purchaseOrderRoutes.js';
+import customerRoutes from './routes/customerRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 const app = express();
@@ -23,6 +24,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/alerts', alertsRoutes);
 app.use('/api/suppliers', supplierRoutes);
 app.use('/api/purchase-orders', purchaseOrderRoutes);
+app.use('/api/customers', customerRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
