@@ -149,3 +149,59 @@ test('enforces admin-only access, heartbeat tracking, and user filtering', async
     .set('Authorization', `Bearer ${adminLogin.body.token}`);
   assert.equal(invalidFilter.status, 400);
 });
+
+test('supports admin user pagination, regex-safe search, and 5-minute activity boundary', async () => {
+  await User.create([
+    {
+      name: 'Alice+Ops',
+      email: 'alice+ops@example.com',
+      password: 'password123',
+      role: 'user',
+      lastSeenAt: new Date(Date.now() - 4 * 60 * 1000) // 4 min ago -> online
+    },
+    {
+      name: 'Bob Idle',
+      email: 'bob.idle@example.com',
+      password: 'password123',
+      role: 'user',
+      lastSeenAt: new Date(Date.now() - 6 * 60 * 1000) // 6 min ago -> offline
+    }
+  ]);
+
+  const adminLogin = await request(app).post('/api/auth/login').send({
+    email: 'admin@example.com',
+    password: 'AdminPassword123'
+  });
+
+  // Pagination check (limit=2 across 4 users => 2 pages)
+  const page1 = await request(app)
+    .get('/api/admin/users?page=1&limit=2')
+    .set('Authorization', `Bearer ${adminLogin.body.token}`);
+  assert.equal(page1.status, 200);
+  assert.equal(page1.body.users.length, 2);
+  assert.equal(page1.body.pagination.total, 4);
+  assert.equal(page1.body.pagination.pages, 2);
+
+  // Regex special char '+' in search query must not throw or match everything
+  const specialSearch = await request(app)
+    .get('/api/admin/users?q=' + encodeURIComponent('alice+ops'))
+    .set('Authorization', `Bearer ${adminLogin.body.token}`);
+  assert.equal(specialSearch.status, 200);
+  assert.equal(specialSearch.body.users.length, 1);
+  assert.equal(specialSearch.body.users[0].email, 'alice+ops@example.com');
+  assert.equal(specialSearch.body.users[0].isOnline, true);
+
+  // 6 min ago user must be offline
+  const bob = await request(app)
+    .get('/api/admin/users?q=bob.idle&status=offline')
+    .set('Authorization', `Bearer ${adminLogin.body.token}`);
+  assert.equal(bob.status, 200);
+  assert.equal(bob.body.users.length, 1);
+  assert.equal(bob.body.users[0].isOnline, false);
+
+  // Invalid page/limit validation
+  const badPage = await request(app)
+    .get('/api/admin/users?page=0&limit=500')
+    .set('Authorization', `Bearer ${adminLogin.body.token}`);
+  assert.equal(badPage.status, 400);
+});
