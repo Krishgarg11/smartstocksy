@@ -1,237 +1,391 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
-  Boxes,
-  Building2,
   CheckCircle2,
-  ClipboardList,
-  FileBarChart,
-  LayoutDashboard,
-  Package,
-  ShoppingCart,
+  MousePointerClick,
   Sparkles,
-  Tags,
-  UserRound
+  X
 } from 'lucide-react';
-import { Modal } from './ui.jsx';
 import { getFirstName } from '../utils/greeting.js';
 
-const TOUR_STEPS = [
+export const TOUR_STEPS = [
   {
-    eyebrow: 'Welcome to SmartStocksy',
-    title: 'Your intelligent inventory command center',
+    id: 'dashboard',
+    route: '/dashboard',
+    target: '[data-tour="kpi-grid"]',
+    fallbackTarget: '[data-tour="nav-dashboard"]',
+    title: 'Dashboard & Live Telemetry',
     description:
-      'SmartStocksy brings your catalog, stock movements, supplier replenishment, customer fulfilment, and analytics together in one unified workspace.',
-    icon: Sparkles,
-    accent: 'from-violet-500/25 to-cyan-500/10 text-cyan-300 border-violet-400/25',
-    highlights: [
-      { label: 'Overview', detail: 'Track live KPIs, stock health, and recent ledger activity on your Dashboard.' },
-      { label: 'Inventory', detail: 'Manage Products, Categories, Stock IN/OUT adjustments, and Low-Stock Alerts.' },
-      { label: 'Operations', detail: 'Coordinate Suppliers, Purchase Orders, Customers, and Sales Orders end to end.' }
-    ]
+      'Your command center shows real-time KPIs, category distribution, Stock Health ratios, top products, and recent transactions.',
+    actionHint: 'Tip: Click Next or explore any sidebar tab to continue.'
   },
   {
-    eyebrow: 'Step 1 · Analytics & Exports',
-    title: 'Dashboard & Reports',
+    id: 'products',
+    route: '/products',
+    target: '[data-tour="add-product-btn"]',
+    fallbackTarget: '[data-tour="nav-products"]',
+    title: 'Products Catalog',
     description:
-      'Monitor inventory health at a glance and export audit-ready spreadsheets whenever your team needs them.',
-    icon: LayoutDashboard,
-    accent: 'from-indigo-500/25 to-violet-500/10 text-indigo-300 border-indigo-400/25',
-    highlights: [
-      {
-        label: 'Dashboard',
-        detail: 'View animated KPIs, Category distribution, Stock Health donut, Top products, and Low-stock previews.',
-        icon: LayoutDashboard
-      },
-      {
-        label: 'Reports',
-        detail: 'Filter valuation, sales, purchases, and movements by date range and export CSV files with one click.',
-        icon: FileBarChart
-      },
-      {
-        label: 'Quick Actions',
-        detail: 'Use "Add product", "Update stock", and the top-bar Alert bell to act on inventory changes fast.'
-      }
-    ]
+      'Use "Add product" to create SKUs with purchase/selling prices and minimum stock thresholds, or search and edit items below.',
+    actionHint: 'Try clicking "Add product" anytime to open the product modal.'
   },
   {
-    eyebrow: 'Step 2 · Catalog & Stock Engine',
-    title: 'Products, Categories & Stock Management',
+    id: 'categories',
+    route: '/categories',
+    target: '[data-tour="category-form"]',
+    fallbackTarget: '[data-tour="nav-categories"]',
+    title: 'Category Management',
     description:
-      'Keep every SKU organized with clear reorder thresholds and an immutable audit trail of every unit moved.',
-    icon: Package,
-    accent: 'from-cyan-500/25 to-indigo-500/10 text-cyan-300 border-cyan-400/25',
-    highlights: [
-      {
-        label: 'Products',
-        detail: 'Create and edit SKUs, purchase/selling prices, minimum stock levels, and filter by stock status.',
-        icon: Package
-      },
-      {
-        label: 'Categories',
-        detail: 'Group related products together to power category-level analytics and valuation breakdowns.',
-        icon: Tags
-      },
-      {
-        label: 'Stock Management',
-        detail: 'Switch between Stock IN and Stock OUT to add or deduct units with notes and validation.',
-        icon: ArrowDownToLine
-      }
-    ]
+      'Create and organize product categories here. Categories group your catalog and power Dashboard and Reports breakdowns.',
+    actionHint: 'Categories with assigned products are protected from accidental deletion.'
   },
   {
-    eyebrow: 'Step 3 · Inbound Supply',
-    title: 'Suppliers & Purchase Orders',
+    id: 'stock',
+    route: '/stock',
+    target: '[data-tour="stock-mode-toggle"]',
+    fallbackTarget: '[data-tour="nav-stock"]',
+    title: 'Stock Management (IN / OUT)',
     description:
-      'Coordinate vendor relationships and receive incoming shipments directly into your live inventory counts.',
-    icon: ClipboardList,
-    accent: 'from-emerald-500/25 to-cyan-500/10 text-emerald-300 border-emerald-400/25',
-    highlights: [
-      {
-        label: 'Suppliers',
-        detail: 'Store vendor contacts, company details, addresses, and procurement notes.',
-        icon: Building2
-      },
-      {
-        label: 'Purchase Orders',
-        detail: 'Create orders, click "Mark ordered", and use "Receive stock" for partial or full deliveries.',
-        icon: ClipboardList
-      }
-    ]
+      'Toggle between Stock IN and Stock OUT to record deliveries or deductions. SmartStocksy validates quantities to prevent negative stock.',
+    actionHint: 'Every adjustment automatically logs an immutable transaction record.'
   },
   {
-    eyebrow: 'Step 4 · Outbound Fulfilment',
-    title: 'Customers & Sales Orders',
+    id: 'transactions',
+    route: '/transactions',
+    target: '[data-tour="transactions-filters"]',
+    fallbackTarget: '[data-tour="nav-transactions"]',
+    title: 'Transaction History',
     description:
-      'Manage customer accounts and fulfil orders safely with automatic stock checks that prevent overselling.',
-    icon: ShoppingCart,
-    accent: 'from-amber-500/25 to-violet-500/10 text-amber-300 border-amber-400/25',
-    highlights: [
-      {
-        label: 'Customers',
-        detail: 'Maintain your buyer directory with contact details, company info, and delivery addresses.',
-        icon: UserRound
-      },
-      {
-        label: 'Sales Orders',
-        detail: 'Create orders, click "Confirm", and use "Fulfil stock" to deduct inventory and log transactions.',
-        icon: ShoppingCart
-      }
-    ]
+      'Filter your stock ledger by product, SKU, movement type (IN/OUT), or date range and inspect before/after stock balances.',
+    actionHint: 'Click any row eye icon to inspect full transaction details.'
+  },
+  {
+    id: 'suppliers',
+    route: '/suppliers',
+    target: '[data-tour="supplier-form"]',
+    fallbackTarget: '[data-tour="nav-suppliers"]',
+    title: 'Supplier Management',
+    description:
+      'Maintain your vendor directory with company info, contact details, addresses, and procurement notes.',
+    actionHint: 'Suppliers link directly to your Purchase Orders.'
+  },
+  {
+    id: 'purchase-orders',
+    route: '/purchase-orders',
+    target: '[data-tour="po-form"]',
+    fallbackTarget: '[data-tour="nav-purchase-orders"]',
+    title: 'Purchase Orders & Receiving',
+    description:
+      'Create multi-item supplier orders, mark them as ordered, and receive partial or full deliveries directly into inventory.',
+    actionHint: 'Receiving stock automatically increments product quantities.'
+  },
+  {
+    id: 'customers',
+    route: '/customers',
+    target: '[data-tour="customer-form"]',
+    fallbackTarget: '[data-tour="nav-customers"]',
+    title: 'Customer Directory',
+    description:
+      'Store customer contacts, companies, and delivery addresses so creating sales orders takes seconds.',
+    actionHint: 'Search and edit customer records anytime from the directory.'
+  },
+  {
+    id: 'sales-orders',
+    route: '/sales-orders',
+    target: '[data-tour="sales-form"]',
+    fallbackTarget: '[data-tour="nav-sales-orders"]',
+    title: 'Sales Orders & Fulfilment',
+    description:
+      'Create customer orders, confirm them, and fulfil quantities safely with real-time stock checks.',
+    actionHint: 'Fulfilling an order deducts stock and logs a Stock OUT entry.'
+  },
+  {
+    id: 'reports',
+    route: '/reports',
+    target: '[data-tour="reports-filters"]',
+    fallbackTarget: '[data-tour="nav-reports"]',
+    title: 'Reports & CSV Exports',
+    description:
+      'Filter inventory valuation, sales, purchases, and movement summaries by date range, then export CSV files with one click.',
+    actionHint: 'You can restart this walkthrough anytime from Help / Restart Tour.'
   }
 ];
 
+function isElementVisible(el) {
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
+
 export default function OnboardingTour({ open, onClose, onFinish, user }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [step, setStep] = useState(0);
-  const current = TOUR_STEPS[step];
-  const Icon = current.icon || Boxes;
+  const [rect, setRect] = useState(null);
+  const [tooltipPos, setTooltipPos] = useState({ top: 80, left: 24, placement: 'bottom' });
+  const tooltipRef = useRef(null);
+  const navigatingToRef = useRef(null);
+
+  const current = TOUR_STEPS[step] || TOUR_STEPS[0];
   const isLast = step === TOUR_STEPS.length - 1;
   const progress = ((step + 1) / TOUR_STEPS.length) * 100;
   const firstName = getFirstName(user);
-  const modalTitle = step === 0 && firstName ? `Welcome to SmartStocksy, ${firstName}!` : current.title;
 
-  const handleSkip = () => {
-    setStep(0);
-    onClose();
-  };
+  const measureTarget = useCallback(() => {
+    if (!open) return false;
+    const primary = document.querySelector(current.target);
+    const fallback = document.querySelector(current.fallbackTarget);
+    const el = isElementVisible(primary) ? primary : isElementVisible(fallback) ? fallback : null;
+    if (!el) {
+      setRect(null);
+      return false;
+    }
 
-  const handleFinish = () => {
-    setStep(0);
-    onFinish();
+    const r = el.getBoundingClientRect();
+    const pad = 8;
+    setRect({
+      top: Math.max(8, r.top - pad),
+      left: Math.max(8, r.left - pad),
+      width: Math.min(window.innerWidth - 16, r.width + pad * 2),
+      height: r.height + pad * 2,
+      rawTop: r.top,
+      rawBottom: r.bottom,
+      rawLeft: r.left,
+      rawRight: r.right
+    });
+    return el;
+  }, [open, current.target, current.fallbackTarget]);
+
+  // Reset to step 0 when opened
+  useEffect(() => {
+    if (open) {
+      setStep(0);
+      if (location.pathname !== TOUR_STEPS[0].route) {
+        navigatingToRef.current = TOUR_STEPS[0].route;
+        navigate(TOUR_STEPS[0].route);
+      }
+    }
+  }, [open]);
+
+  // Sync step if user clicks a sidebar link manually during the tour
+  useEffect(() => {
+    if (!open) return;
+    if (navigatingToRef.current === location.pathname) {
+      navigatingToRef.current = null;
+      return;
+    }
+    const matchedIndex = TOUR_STEPS.findIndex((item) => item.route === location.pathname);
+    if (matchedIndex !== -1 && matchedIndex !== step) {
+      setStep(matchedIndex);
+    }
+  }, [open, location.pathname]);
+
+  // Ensure route matches current step, scroll target into view, and measure
+  useEffect(() => {
+    if (!open) return;
+    if (location.pathname !== current.route) {
+      navigatingToRef.current = current.route;
+      navigate(current.route);
+    }
+
+    let attempts = 0;
+    let timer;
+    const locateAndScroll = () => {
+      const el = measureTarget();
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        setTimeout(measureTarget, 280);
+      } else if (attempts < 12) {
+        attempts += 1;
+        timer = setTimeout(locateAndScroll, 80);
+      }
+    };
+
+    timer = setTimeout(locateAndScroll, 60);
+    return () => clearTimeout(timer);
+  }, [open, step, current.route, location.pathname, measureTarget, navigate]);
+
+  // Track scroll & resize while tour is open
+  useEffect(() => {
+    if (!open) return;
+    const update = () => measureTarget();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [open, measureTarget]);
+
+  // Escape key dismisses tour
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  // Compute responsive tooltip position
+  useLayoutEffect(() => {
+    if (!open) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const cardEl = tooltipRef.current;
+    const cardW = Math.min(380, vw - 24);
+    const cardH = cardEl?.offsetHeight || 260;
+
+    if (!rect) {
+      setTooltipPos({
+        top: Math.max(16, (vh - cardH) / 2),
+        left: Math.max(12, (vw - cardW) / 2),
+        placement: 'center'
+      });
+      return;
+    }
+
+    const spaceBelow = vh - (rect.top + rect.height);
+    const spaceAbove = rect.top;
+    let top;
+    let placement = 'bottom';
+
+    if (spaceBelow >= cardH + 20) {
+      top = rect.top + rect.height + 16;
+      placement = 'bottom';
+    } else if (spaceAbove >= cardH + 20) {
+      top = rect.top - cardH - 16;
+      placement = 'top';
+    } else {
+      top = Math.max(16, vh - cardH - 16);
+      placement = 'bottom';
+    }
+
+    const preferredLeft = rect.left;
+    const left = Math.max(12, Math.min(preferredLeft, vw - cardW - 12));
+    setTooltipPos({ top, left, placement });
+  }, [open, rect, step]);
+
+  if (!open) return null;
+
+  const goToStep = (nextIndex) => {
+    const targetStep = TOUR_STEPS[nextIndex];
+    if (!targetStep) return;
+    setStep(nextIndex);
+    if (location.pathname !== targetStep.route) {
+      navigatingToRef.current = targetStep.route;
+      navigate(targetStep.route);
+    }
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={handleSkip}
-      subtitle={current.eyebrow}
-      title={modalTitle}
-      maxWidth="max-w-2xl"
-    >
-      {/* Step progress bar */}
-      <div className="mb-5">
-        <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
-          <span className="font-mono">
+    <div className="pointer-events-none fixed inset-0 z-50" role="dialog" aria-modal="false" aria-label="Product walkthrough">
+      {/* Fallback full dim when target is not yet measured */}
+      {!rect && <div className="fixed inset-0 bg-[#03050b]/75 backdrop-blur-[2px] transition-opacity duration-300" />}
+
+      {/* Spotlight cutout & animated pointer */}
+      {rect && (
+        <div
+          className="pointer-events-none fixed rounded-2xl border-2 border-cyan-400/90 transition-all duration-300 ease-out"
+          style={{
+            top: rect.top,
+            left: rect.left,
+            width: rect.width,
+            height: rect.height,
+            boxShadow: '0 0 0 9999px rgba(3, 5, 11, 0.78), 0 0 32px rgba(34, 211, 238, 0.45)'
+          }}
+        >
+          {/* Animated cursor/pointer indicator */}
+          <div className="absolute -bottom-3 -right-3 flex items-center justify-center">
+            <span className="absolute h-8 w-8 animate-ping rounded-full bg-cyan-400/40" />
+            <span className="relative flex h-8 w-8 animate-bounce items-center justify-center rounded-full border border-cyan-300/60 bg-gradient-to-br from-violet-600 to-cyan-500 text-white shadow-[0_0_18px_rgba(34,211,238,0.8)]">
+              <MousePointerClick size={15} />
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Tooltip Card */}
+      <div
+        ref={tooltipRef}
+        className="pointer-events-auto fixed z-[51] w-[calc(100vw-24px)] max-w-[380px] rounded-2xl border border-violet-400/30 bg-[#0b101e]/95 p-5 shadow-[0_24px_70px_-12px_rgba(0,0,0,0.9),0_0_36px_-10px_rgba(124,58,237,0.45)] backdrop-blur-xl transition-all duration-300"
+        style={{ top: tooltipPos.top, left: tooltipPos.left }}
+      >
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-violet-200">
+            <Sparkles size={11} className="text-cyan-300" />
             Step {step + 1} of {TOUR_STEPS.length}
           </span>
-          <span className="font-mono text-cyan-300">{Math.round(progress)}%</span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close tour"
+            className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+          >
+            <X size={15} />
+          </button>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+
+        {/* Progress bar */}
+        <div className="mb-4 h-1 overflow-hidden rounded-full bg-white/[0.08]">
           <div
             className="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-cyan-400 transition-all duration-300"
             style={{ width: `${progress}%` }}
           />
         </div>
-      </div>
 
-      {/* Hero callout */}
-      <div className="mb-5 flex items-start gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
-        <span className={`shrink-0 rounded-xl border bg-gradient-to-br p-3 ${current.accent}`}>
-          <Icon size={22} />
-        </span>
-        <p className="text-sm leading-6 text-slate-300">{current.description}</p>
-      </div>
+        {step === 0 && firstName && (
+          <p className="mb-1 text-xs font-semibold text-cyan-300">Welcome, {firstName}!</p>
+        )}
+        <h3 className="text-base font-bold text-white">{current.title}</h3>
+        <p className="mt-2 text-xs leading-5 text-slate-300">{current.description}</p>
+        {current.actionHint && (
+          <p className="mt-3 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-[11px] text-cyan-200/90">
+            {current.actionHint}
+          </p>
+        )}
 
-      {/* Module highlights */}
-      <div className="space-y-3">
-        {current.highlights.map((item) => {
-          const ItemIcon = item.icon || CheckCircle2;
-          return (
-            <div
-              key={item.label}
-              className="flex items-start gap-3 rounded-xl border border-white/[0.06] bg-[#070b14]/80 px-4 py-3"
-            >
-              <ItemIcon size={16} className="mt-0.5 shrink-0 text-cyan-400" />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-white">{item.label}</p>
-                <p className="mt-0.5 text-xs leading-5 text-slate-400">{item.detail}</p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+        <div className="mt-5 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-xs font-semibold text-slate-400 transition hover:text-white"
+          >
+            Skip
+          </button>
 
-      {/* Controls */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-5">
-        <button
-          type="button"
-          onClick={handleSkip}
-          className="text-xs font-semibold text-slate-400 transition hover:text-white"
-        >
-          Skip tour
-        </button>
-
-        <div className="flex items-center gap-2.5">
-          {step > 0 && (
-            <button
-              type="button"
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
-              className="button-secondary px-4 py-2 text-xs"
-            >
-              <ArrowLeft size={14} /> Back
-            </button>
-          )}
-          {isLast ? (
-            <button
-              type="button"
-              onClick={handleFinish}
-              className="button-primary px-5 py-2 text-xs"
-            >
-              Finish tour <CheckCircle2 size={14} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setStep((s) => Math.min(TOUR_STEPS.length - 1, s + 1))}
-              className="button-primary px-5 py-2 text-xs"
-            >
-              Next <ArrowRight size={14} />
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {step > 0 && (
+              <button
+                type="button"
+                onClick={() => goToStep(step - 1)}
+                className="button-secondary px-3 py-1.5 text-xs"
+              >
+                <ArrowLeft size={13} /> Back
+              </button>
+            )}
+            {isLast ? (
+              <button
+                type="button"
+                onClick={onFinish}
+                className="button-primary px-4 py-1.5 text-xs"
+              >
+                Finish <CheckCircle2 size={13} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => goToStep(step + 1)}
+                className="button-primary px-4 py-1.5 text-xs"
+              >
+                Next <ArrowRight size={13} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
-    </Modal>
+    </div>
   );
 }

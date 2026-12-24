@@ -247,6 +247,7 @@ function Shell({ children }) {
                     key={to}
                     to={to}
                     end={end}
+                    data-tour={`nav-${to.replace(/^\//, '').replace(/\//g, '-')}`}
                     className={({ isActive }) =>
                       `group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
                         isActive
@@ -751,7 +752,7 @@ function Products() {
         title="Products"
         description="Manage SKUs, pricing, categories, and reorder thresholds."
         actions={
-          <button type="button" className="button-primary" onClick={() => setModal('new')}>
+          <button type="button" data-tour="add-product-btn" className="button-primary" onClick={() => setModal('new')}>
             <Plus size={17} /> Add product
           </button>
         }
@@ -1040,7 +1041,7 @@ function PurchaseOrders() {
       {error && <p className="alert-error">{error}</p>}
 
       <div className="grid gap-6 xl:grid-cols-[410px_1fr]">
-        <form onSubmit={save} className="card h-fit p-6">
+        <form data-tour="po-form" onSubmit={save} className="card h-fit p-6">
           <h3 className="mb-5 text-base font-bold text-white">Create purchase order</h3>
           <label>
             Supplier
@@ -1415,7 +1416,7 @@ function Customers() {
       {error && <p className="alert-error">{error}</p>}
 
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-        <form onSubmit={save} className="card h-fit p-6">
+        <form data-tour="customer-form" onSubmit={save} className="card h-fit p-6">
           <h3 className="mb-5 text-base font-bold text-white">{editing ? 'Edit customer' : 'Add customer'}</h3>
           {[
             ['name', 'Name'],
@@ -1723,7 +1724,7 @@ function SalesOrders() {
       {error && <p className="alert-error">{error}</p>}
 
       <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
-        <form onSubmit={save} className="card h-fit p-6">
+        <form data-tour="sales-form" onSubmit={save} className="card h-fit p-6">
           <h3 className="mb-5 text-base font-bold text-white">Create sales order</h3>
           <label>
             Customer
@@ -2054,7 +2055,7 @@ function Suppliers() {
       {error && <p className="alert-error">{error}</p>}
 
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-        <form onSubmit={save} className="card h-fit p-6">
+        <form data-tour="supplier-form" onSubmit={save} className="card h-fit p-6">
           <h3 className="mb-5 text-base font-bold text-white">{editing ? 'Edit supplier' : 'Add supplier'}</h3>
           {[
             ['name', 'Name'],
@@ -2400,7 +2401,7 @@ function TransactionHistory() {
         description="Inspect every Stock IN and Stock OUT movement with before/after balances."
       />
 
-      <div className="card mb-5 grid gap-3 p-4 md:grid-cols-[1fr_140px_190px_145px_145px]">
+      <div data-tour="transactions-filters" className="card mb-5 grid gap-3 p-4 md:grid-cols-[1fr_140px_190px_145px_145px]">
         <div className="relative">
           <Search className="absolute left-3.5 top-3 text-slate-500" size={17} />
           <input
@@ -2623,7 +2624,7 @@ function StockManagement() {
 
       <div className="grid gap-6 lg:grid-cols-[390px_1fr]">
         <form onSubmit={submit} className="card h-fit p-6">
-          <div className="mb-6 flex rounded-xl border border-white/[0.08] bg-[#060913] p-1">
+          <div data-tour="stock-mode-toggle" className="mb-6 flex rounded-xl border border-white/[0.08] bg-[#060913] p-1">
             <button
               type="button"
               className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition ${
@@ -2831,7 +2832,7 @@ function Categories() {
       {error && <p className="alert-error">{error}</p>}
 
       <div className="grid gap-6 lg:grid-cols-[350px_1fr]">
-        <form onSubmit={save} className="card h-fit p-6">
+        <form data-tour="category-form" onSubmit={save} className="card h-fit p-6">
           <h3 className="mb-5 text-base font-bold text-white">{editing ? 'Edit category' : 'New category'}</h3>
           <label>
             Category name

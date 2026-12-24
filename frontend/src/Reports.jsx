@@ -62,7 +62,7 @@ export default function Reports() {
         title="Reports & exports"
         description="Filter inventory valuation, order totals, and stock movements by period."
         actions={
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div data-tour="reports-filters" className="flex flex-wrap items-center gap-2.5">
             <input
               className="input mt-0 w-auto"
               type="date"

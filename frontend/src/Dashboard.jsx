@@ -280,7 +280,7 @@ export default function Dashboard({ user }) {
       />
 
       {/* KPI Row */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div data-tour="kpi-grid" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {kpis.map(({ label, value, caption, icon: Icon, iconStyle, cardGlow, topAura }) => (
           <div
             key={label}
