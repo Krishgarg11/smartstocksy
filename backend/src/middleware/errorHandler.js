@@ -12,6 +12,12 @@ export function errorHandler(error, req, res, next) {
   if (error.name === 'ValidationError') {
     return res.status(400).json({ success: false, message: Object.values(error.errors).map((item) => item.message).join(', ') });
   }
+  if (error.name === 'CastError') {
+    return res.status(400).json({ success: false, message: `Invalid ${error.path || 'identifier'} format` });
+  }
+  if (error.type === 'entity.parse.failed' || (error instanceof SyntaxError && error.status === 400)) {
+    return res.status(400).json({ success: false, message: 'Malformed JSON request body' });
+  }
   console.error(error);
-  res.status(error.statusCode || 500).json({ success: false, message: 'Internal server error' });
+  res.status(error.statusCode || 500).json({ success: false, message: error.statusCode ? error.message : 'Internal server error' });
 }
