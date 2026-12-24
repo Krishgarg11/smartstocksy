@@ -1,48 +1,2765 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Bell, Boxes, Building2, ChevronLeft, ChevronRight, ClipboardList, Download, Eye, FileBarChart, History, LayoutDashboard, LogOut, Menu, Package, Plus, Search, ShoppingCart, Tags, Trash2, UserRound, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Bell,
+  Boxes,
+  Building2,
+  ClipboardList,
+  Eye,
+  FileBarChart,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  Plus,
+  Search,
+  ShoppingCart,
+  Tags,
+  Trash2,
+  UserRound,
+  X
+} from 'lucide-react';
 import api from './api.js';
-import Reports from './Reports.jsx';
+import Dashboard from './Dashboard.jsx';
 import Landing from './Landing.jsx';
+import Reports from './Reports.jsx';
+import { EmptyState, Modal, PageHeader, Pagination } from './components/ui.jsx';
 
 function Shell({ children }) {
-  const navigate = useNavigate(); const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
   const [alertCount, setAlertCount] = useState(0);
-  const refreshAlerts = () => api.get('/alerts').then(response => setAlertCount(response.data.counts.total)).catch(() => setAlertCount(0));
-  useEffect(() => { refreshAlerts(); const listener = () => refreshAlerts(); window.addEventListener('smartstocksy:alerts-refresh', listener); return () => window.removeEventListener('smartstocksy:alerts-refresh', listener); }, []);
-  const logout = async () => { try { await api.post('/auth/logout'); } finally { localStorage.removeItem('smartstocksy_token'); navigate('/login'); } };
-  const links = [{ to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard }, { to: '/reports', label: 'Reports', icon: FileBarChart }, { to: '/products', label: 'Products', icon: Package }, { to: '/categories', label: 'Categories', icon: Tags }, { to: '/suppliers', label: 'Suppliers', icon: Building2 }, { to: '/customers', label: 'Customers', icon: UserRound }, { to: '/purchase-orders', label: 'Purchase orders', icon: ClipboardList }, { to: '/sales-orders', label: 'Sales orders', icon: ShoppingCart }, { to: '/stock', label: 'Stock management', icon: ArrowDownToLine }, { to: '/transactions', label: 'Transaction history', icon: History }, { to: '/alerts', label: 'Alerts', icon: AlertTriangle }];
   const path = useLocation().pathname;
-  const pageTitle = path.includes('categories') ? 'Categories' : path.includes('suppliers') ? 'Suppliers' : path.includes('customers') ? 'Customers' : path.includes('purchase-orders') ? 'Purchase orders' : path.includes('sales-orders') ? 'Sales orders' : path.includes('reports') ? 'Reports' : path.includes('transactions') ? 'Transaction history' : path.includes('alerts') ? 'Alerts' : path.includes('stock') ? 'Stock management' : path.includes('dashboard') ? 'Dashboard' : 'Products';
-  return <div className="min-h-screen bg-mist text-ink"><aside className={`fixed inset-y-0 left-0 z-20 w-64 border-r border-slate-200 bg-white p-5 transition-transform md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}><div className="mb-10 flex items-center gap-3 px-2"><div className="rounded-xl bg-brand p-2 text-white"><Boxes size={20}/></div><span className="text-xl font-bold">SmartStocksy</span></div><nav className="space-y-2">{links.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${isActive ? 'bg-indigo-50 text-brand' : 'text-slate-500 hover:bg-slate-50'}`}><Icon size={18}/>{label}</NavLink>)}</nav><button onClick={logout} className="absolute bottom-6 flex items-center gap-3 px-3 text-sm font-semibold text-slate-500 hover:text-rose-600"><LogOut size={18}/>Log out</button></aside><div className="md:pl-64"><header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-5 backdrop-blur md:px-8"><div className="flex items-center"><button className="mr-4 md:hidden" onClick={() => setOpen(!open)}><Menu/></button><div><p className="text-xs font-bold uppercase tracking-wider text-brand">Inventory workspace</p><h1 className="text-lg font-bold">{pageTitle}</h1></div></div><Link to="/alerts" className="relative rounded-xl p-2 text-slate-500 transition hover:bg-indigo-50 hover:text-brand" aria-label="View inventory alerts"><Bell size={21}/>{alertCount > 0 && <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{alertCount > 99 ? '99+' : alertCount}</span>}</Link></header><main className="mx-auto max-w-7xl p-5 md:p-8">{children}</main></div></div>;
+
+  const refreshAlerts = () =>
+    api
+      .get('/alerts')
+      .then((response) => setAlertCount(response.data.counts.total))
+      .catch(() => setAlertCount(0));
+
+  useEffect(() => {
+    refreshAlerts();
+    const listener = () => refreshAlerts();
+    window.addEventListener('smartstocksy:alerts-refresh', listener);
+    return () => window.removeEventListener('smartstocksy:alerts-refresh', listener);
+  }, []);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [path]);
+
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } finally {
+      localStorage.removeItem('smartstocksy_token');
+      navigate('/login');
+    }
+  };
+
+  const navGroups = [
+    {
+      label: 'Overview',
+      items: [
+        { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { to: '/reports', label: 'Reports', icon: FileBarChart }
+      ]
+    },
+    {
+      label: 'Inventory',
+      items: [
+        { to: '/products', label: 'Products', icon: Package },
+        { to: '/categories', label: 'Categories', icon: Tags },
+        { to: '/stock', label: 'Stock management', icon: ArrowDownToLine },
+        { to: '/transactions', label: 'Transactions', icon: History },
+        { to: '/alerts', label: 'Alerts', icon: AlertTriangle, badge: alertCount }
+      ]
+    },
+    {
+      label: 'Operations',
+      items: [
+        { to: '/suppliers', label: 'Suppliers', icon: Building2 },
+        { to: '/purchase-orders', label: 'Purchase orders', icon: ClipboardList },
+        { to: '/customers', label: 'Customers', icon: UserRound },
+        { to: '/sales-orders', label: 'Sales orders', icon: ShoppingCart }
+      ]
+    }
+  ];
+
+  const pageTitle = path.includes('categories')
+    ? 'Categories'
+    : path.includes('suppliers')
+      ? 'Suppliers'
+      : path.includes('customers')
+        ? 'Customers'
+        : path.includes('purchase-orders')
+          ? 'Purchase orders'
+          : path.includes('sales-orders')
+            ? 'Sales orders'
+            : path.includes('reports')
+              ? 'Reports'
+              : path.includes('transactions')
+                ? 'Transaction history'
+                : path.includes('alerts')
+                  ? 'Alerts'
+                  : path.includes('stock')
+                    ? 'Stock management'
+                    : path.includes('dashboard')
+                      ? 'Dashboard'
+                      : 'Products';
+
+  return (
+    <div className="min-h-screen bg-[#05070e] text-slate-100">
+      {open && (
+        <div
+          className="fixed inset-0 z-20 bg-black/60 backdrop-blur-sm md:hidden"
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 flex w-64 flex-col border-r border-white/[0.07] bg-[#080c17]/95 p-4 backdrop-blur-xl transition-transform duration-200 md:translate-x-0 ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="mb-6 flex items-center justify-between px-2 pt-1">
+          <Link to="/dashboard" className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-indigo-500 to-cyan-400 text-white shadow-[0_0_20px_-4px_rgba(124,58,237,0.7)]">
+              <Boxes size={18} />
+            </div>
+            <div>
+              <span className="block text-base font-bold tracking-tight text-white">SmartStocksy</span>
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-400">
+                Command OS
+              </span>
+            </div>
+          </Link>
+          <button
+            type="button"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white md:hidden"
+            onClick={() => setOpen(false)}
+            aria-label="Close navigation"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-5 overflow-y-auto pr-1">
+          {navGroups.map((group) => (
+            <div key={group.label}>
+              <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                {group.label}
+              </p>
+              <div className="space-y-1">
+                {group.items.map(({ to, label, icon: Icon, badge }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    className={({ isActive }) =>
+                      `group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition duration-150 ${
+                        isActive
+                          ? 'border border-violet-400/25 bg-gradient-to-r from-violet-600/20 to-cyan-500/10 text-white shadow-[0_0_20px_-8px_rgba(124,58,237,0.6)]'
+                          : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'
+                      }`
+                    }
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon size={17} className="shrink-0" />
+                      <span>{label}</span>
+                    </span>
+                    {badge > 0 && (
+                      <span className="rounded-full border border-rose-400/30 bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+                        {badge > 99 ? '99+' : badge}
+                      </span>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="mt-4 border-t border-white/[0.07] pt-3">
+          <button
+            type="button"
+            onClick={logout}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-300"
+          >
+            <LogOut size={17} />
+            Log out
+          </button>
+        </div>
+      </aside>
+
+      <div className="md:pl-64">
+        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-white/[0.07] bg-[#05070e]/80 px-5 backdrop-blur-xl md:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className="rounded-xl border border-white/10 bg-white/[0.04] p-2 text-slate-300 hover:bg-white/10 md:hidden"
+              onClick={() => setOpen(!open)}
+              aria-label="Toggle navigation"
+            >
+              <Menu size={18} />
+            </button>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-400">
+                Inventory workspace
+              </p>
+              <h1 className="text-base font-bold text-white">{pageTitle}</h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Link
+              to="/alerts"
+              className="relative rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-slate-300 transition hover:border-violet-400/40 hover:bg-white/[0.08] hover:text-white"
+              aria-label="View inventory alerts"
+            >
+              <Bell size={18} />
+              {alertCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[10px] font-bold text-white shadow-[0_0_12px_rgba(244,63,94,0.8)]">
+                  {alertCount > 99 ? '99+' : alertCount}
+                </span>
+              )}
+            </Link>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-7xl p-5 md:p-8">{children}</main>
+      </div>
+    </div>
+  );
 }
 
-function Protected({ children }) { return localStorage.getItem('smartstocksy_token') ? <Shell>{children}</Shell> : <Navigate to="/login" replace/>; }
-function Login() { const navigate = useNavigate(); const [form, setForm] = useState({ email: '', password: '' }); const [error, setError] = useState(''); const submit = async (e) => { e.preventDefault(); try { const { data } = await api.post('/auth/login', form); localStorage.setItem('smartstocksy_token', data.token); navigate('/products'); } catch (err) { setError(err.response?.data?.message || 'Unable to sign in'); } }; return <div className="flex min-h-screen items-center justify-center bg-mist p-5"><form onSubmit={submit} className="w-full max-w-md rounded-2xl bg-white p-8 shadow-sm"><div className="mb-8 flex items-center gap-3"><div className="rounded-xl bg-brand p-2 text-white"><Boxes/></div><div><h1 className="text-2xl font-bold">Welcome back</h1><p className="text-sm text-slate-500">Sign in to your inventory workspace</p></div></div>{error && <p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<label>Email<input className="input" type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required/></label><label>Password<input className="input" type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required/></label><button className="button-primary mt-3 w-full">Sign in</button></form></div>; }
+function Protected({ children }) {
+  return localStorage.getItem('smartstocksy_token') ? <Shell>{children}</Shell> : <Navigate to="/login" replace />;
+}
 
-function Register() { const navigate = useNavigate(); const [form, setForm] = useState({ name: '', email: '', password: '' }); const [error, setError] = useState(''); const submit = async e => { e.preventDefault(); try { const { data } = await api.post('/auth/register', form); localStorage.setItem('smartstocksy_token', data.token); navigate('/products'); } catch (err) { setError(err.response?.data?.message || 'Unable to create account'); } }; return <div className="flex min-h-screen items-center justify-center bg-mist p-5"><form onSubmit={submit} className="w-full max-w-md rounded-2xl bg-white p-8 shadow-sm"><div className="mb-8"><h1 className="text-2xl font-bold">Create your account</h1><p className="text-sm text-slate-500">Start managing your inventory with SmartStocksy</p></div>{error && <p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<label>Name<input className="input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} minLength="2" required/></label><label>Email<input className="input" type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required/></label><label>Password<input className="input" type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} minLength="8" required/></label><button className="button-primary mt-3 w-full">Create account</button><p className="mt-5 text-center text-sm text-slate-500">Already have an account? <Link className="font-semibold text-brand" to="/login">Sign in</Link></p></form></div>; }
+function AuthLayout({ title, subtitle, children, footer }) {
+  return (
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#05070e] p-5">
+      <div className="pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full bg-violet-600/20 blur-[110px]" />
+      <div className="pointer-events-none absolute -right-24 bottom-10 h-80 w-80 rounded-full bg-cyan-500/15 blur-[110px]" />
 
-const emptyProduct = { name: '', SKU: '', description: '', category: '', purchasePrice: 0, sellingPrice: 0, stock: 0, minStockLevel: 0, supplier: '' };
-  function ProductModal({ product, categories, onClose, onSaved }) { const [form, setForm] = useState(product || emptyProduct); const [error, setError] = useState(''); const save = async (e) => { e.preventDefault(); try { const body = { ...form, purchasePrice: Number(form.purchasePrice), sellingPrice: Number(form.sellingPrice), stock: Number(form.stock), minStockLevel: Number(form.minStockLevel), category: form.category || null }; if (product) await api.put(`/products/${product._id}`, body); else await api.post('/products', body); onSaved(); } catch (err) { setError(err.response?.data?.message || 'Could not save product'); } }; return <div className="modal-backdrop"><form onSubmit={save} className="modal-card"><div className="mb-6 flex items-center justify-between"><h2 className="text-xl font-bold">{product ? 'Edit product' : 'Add product'}</h2><button type="button" onClick={onClose}><X/></button></div>{error && <p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<div className="grid gap-4 sm:grid-cols-2">{[['name','Product name'],['SKU','SKU'],['supplier','Supplier'],['purchasePrice','Purchase price'],['sellingPrice','Selling price'],['stock','Current stock'],['minStockLevel','Minimum stock']].map(([key, label]) => <label key={key}>{label}<input className="input" value={form[key]} type={key.includes('Price') || ['stock','minStockLevel'].includes(key) ? 'number' : 'text'} onChange={e => setForm({ ...form, [key]: e.target.value })} required={['name','SKU','purchasePrice','sellingPrice','stock','minStockLevel'].includes(key)}/></label>)}<label>Category<select className="input" value={form.category?._id || form.category || ''} onChange={e => setForm({ ...form, category: e.target.value })}><option value="">Uncategorized</option>{categories.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}</select></label><label className="sm:col-span-2">Description<textarea className="input min-h-20" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label></div><button className="button-primary mt-6 w-full">Save product</button></form></div>; }
+      <div className="card relative w-full max-w-md p-8 animate-fade-up">
+        <Link to="/" className="mb-7 inline-flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-indigo-500 to-cyan-400 text-white shadow-[0_0_24px_-4px_rgba(124,58,237,0.7)]">
+            <Boxes size={20} />
+          </span>
+          <div>
+            <span className="block text-base font-bold text-white">SmartStocksy</span>
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-400">
+              Command OS
+            </span>
+          </div>
+        </Link>
 
-function Products() { const [products, setProducts] = useState([]); const [categories, setCategories] = useState([]); const [query, setQuery] = useState({ q: '', category: '', stockStatus: '', page: 1, limit: 8 }); const [pagination, setPagination] = useState({}); const [modal, setModal] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const load = async () => { setLoading(true); try { const [p, c] = await Promise.all([api.get('/products', { params: query }), api.get('/categories')]); setProducts(p.data.products); setPagination(p.data.pagination); setCategories(c.data.categories); } catch (err) { setError(err.response?.data?.message || 'Unable to load products'); } finally { setLoading(false); } }; useEffect(() => { load(); }, [query.q, query.category, query.stockStatus, query.page]); const remove = async (id) => { if (!window.confirm('Delete this product?')) return; await api.delete(`/products/${id}`); load(); }; const status = p => p.stock === 0 ? ['Out of stock','badge-red'] : p.stock <= p.minStockLevel ? ['Low stock','badge-amber'] : ['In stock','badge-green']; return <><div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><p className="text-sm text-slate-500">Manage your inventory</p><h2 className="text-3xl font-bold">Products</h2></div><button className="button-primary" onClick={() => setModal('new')}><Plus size={18}/>Add product</button></div><div className="card mb-5 grid gap-3 md:grid-cols-[1fr_190px_160px]"><div className="relative"><Search className="absolute left-3 top-3 text-slate-400" size={18}/><input className="input pl-10" placeholder="Search name, SKU or supplier" value={query.q} onChange={e => setQuery({ ...query, q: e.target.value, page: 1 })}/></div><select className="input" value={query.category} onChange={e => setQuery({ ...query, category: e.target.value, page: 1 })}><option value="">All categories</option>{categories.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}</select><select className="input" value={query.stockStatus} onChange={e => setQuery({ ...query, stockStatus: e.target.value, page: 1 })}><option value="">All stock status</option><option value="inStock">In stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select></div>{error && <p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<div className="card overflow-x-auto">{loading ? <p className="p-10 text-center text-slate-500">Loading products…</p> : products.length === 0 ? <p className="p-10 text-center text-slate-500">No products match these filters.</p> : <table><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Stock</th><th>Price</th><th>Status</th><th></th></tr></thead><tbody>{products.map(p => { const [label, klass] = status(p); return <tr key={p._id}><td><p className="font-semibold">{p.name}</p><p className="text-xs text-slate-400">{p.supplier || 'No supplier'}</p></td><td>{p.SKU}</td><td>{p.category?.name || 'Uncategorized'}</td><td>{p.stock} <span className="text-xs text-slate-400">/ min {p.minStockLevel}</span></td><td>${Number(p.sellingPrice).toFixed(2)}</td><td><span className={klass}>{label}</span></td><td><div className="flex justify-end gap-2"><button className="icon-button" onClick={() => setModal(p)}>Edit</button><button className="icon-button text-rose-600" onClick={() => remove(p._id)}><Trash2 size={16}/></button></div></td></tr>; })}</tbody></table>}<div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm text-slate-500"><span>{pagination.total || 0} products</span><div className="flex items-center gap-2"><button disabled={query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}><ChevronLeft/></button><span>Page {pagination.page || 1} of {pagination.pages || 1}</span><button disabled={query.page >= (pagination.pages || 1)} onClick={() => setQuery({ ...query, page: query.page + 1 })}><ChevronRight/></button></div></div></div>{modal && <ProductModal product={modal === 'new' ? null : modal} categories={categories} onClose={() => setModal(null)} onSaved={() => { setModal(null); load(); }}/>}</>; }
+        <h1 className="text-2xl font-bold tracking-tight text-white">{title}</h1>
+        <p className="mt-1.5 mb-6 text-sm text-slate-400">{subtitle}</p>
+        {children}
+        {footer && <div className="mt-6 border-t border-white/[0.07] pt-5 text-center text-sm text-slate-400">{footer}</div>}
+      </div>
+    </div>
+  );
+}
 
-function PurchaseOrders() { const [orders, setOrders] = useState([]); const [suppliers, setSuppliers] = useState([]); const [products, setProducts] = useState([]); const [pagination, setPagination] = useState({}); const [query, setQuery] = useState({ q: '', status: '', page: 1, limit: 8 }); const [form, setForm] = useState({ supplierId: '', expectedDeliveryDate: '', notes: '', items: [] }); const [productChoice, setProductChoice] = useState(''); const [itemDraft, setItemDraft] = useState({ orderedQuantity: 1, unitCost: 0 }); const [details, setDetails] = useState(null); const [receiveQuantities, setReceiveQuantities] = useState({}); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState(''); const load = async () => { setLoading(true); try { const [orderResponse, supplierResponse, productResponse] = await Promise.all([api.get('/purchase-orders', { params: query }), api.get('/suppliers', { params: { limit: 100 } }), api.get('/products', { params: { limit: 100, sortBy: 'name', order: 'asc' } })]); setOrders(orderResponse.data.purchaseOrders); setPagination(orderResponse.data.pagination); setSuppliers(supplierResponse.data.suppliers); setProducts(productResponse.data.products); } catch (err) { setError(err.response?.data?.message || 'Unable to load purchase orders'); } finally { setLoading(false); } }; useEffect(() => { load(); }, [query.q, query.status, query.page]); const addItem = () => { const product = products.find(item => item._id === productChoice); if (!product || form.items.some(item => item.productId === product._id)) return; setForm({ ...form, items: [...form.items, { productId: product._id, name: product.name, SKU: product.SKU, orderedQuantity: Number(itemDraft.orderedQuantity), unitCost: Number(itemDraft.unitCost) }] }); setProductChoice(''); setItemDraft({ orderedQuantity: 1, unitCost: 0 }); }; const updateItem = (id, key, value) => setForm({ ...form, items: form.items.map(item => item.productId === id ? { ...item, [key]: value } : item) }); const total = form.items.reduce((sum, item) => sum + Number(item.orderedQuantity || 0) * Number(item.unitCost || 0), 0); const save = async e => { e.preventDefault(); setError(''); if (!form.supplierId || !form.items.length) return setError('Choose a supplier and add at least one product.'); if (form.items.some(item => Number(item.orderedQuantity) < 1 || Number(item.unitCost) < 0)) return setError('Quantities must be positive and unit costs cannot be negative.'); setSaving(true); try { await api.post('/purchase-orders', { supplierId: form.supplierId, expectedDeliveryDate: form.expectedDeliveryDate || undefined, notes: form.notes, items: form.items.map(({ productId, orderedQuantity, unitCost }) => ({ productId, orderedQuantity: Number(orderedQuantity), unitCost: Number(unitCost) })) }); setForm({ supplierId: '', expectedDeliveryDate: '', notes: '', items: [] }); await load(); } catch (err) { setError(err.response?.data?.message || 'Unable to create purchase order'); } finally { setSaving(false); } }; const openDetails = async id => { try { const response = await api.get(`/purchase-orders/${id}`); setDetails(response.data.purchaseOrder); setReceiveQuantities({}); } catch (err) { setError(err.response?.data?.message || 'Unable to load order details'); } }; const changeStatus = async status => { try { await api.patch(`/purchase-orders/${details._id}/status`, { status }); await load(); await openDetails(details._id); } catch (err) { setError(err.response?.data?.message || 'Unable to update order status'); } }; const receive = async () => { const items = details.items.map(item => ({ productId: item.product._id, quantity: Number(receiveQuantities[item._id] || 0) })).filter(item => item.quantity > 0); if (!items.length) return setError('Enter a quantity to receive.'); try { await api.post(`/purchase-orders/${details._id}/receive`, { items }); await load(); await openDetails(details._id); window.dispatchEvent(new Event('smartstocksy:alerts-refresh')); } catch (err) { setError(err.response?.data?.message || 'Unable to receive stock'); } }; const badge = status => status === 'RECEIVED' ? 'badge-green' : status === 'CANCELLED' ? 'badge-red' : status === 'PARTIALLY_RECEIVED' ? 'badge-amber' : 'badge-blue'; return <><div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm text-slate-500">Manage supplier replenishment</p><h2 className="text-3xl font-bold">Purchase orders</h2></div></div>{error && <p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<div className="grid gap-6 xl:grid-cols-[420px_1fr]"><form onSubmit={save} className="card h-fit p-5"><h3 className="mb-5 text-lg font-bold">Create purchase order</h3><label>Supplier<select className="input" value={form.supplierId} onChange={e => setForm({ ...form, supplierId: e.target.value })} required><option value="">Select supplier</option>{suppliers.map(supplier => <option key={supplier._id} value={supplier._id}>{supplier.name}</option>)}</select></label><label>Expected delivery<input className="input" type="date" value={form.expectedDeliveryDate} onChange={e => setForm({ ...form, expectedDeliveryDate: e.target.value })}/></label><div className="mb-4 rounded-xl border border-slate-200 p-3"><p className="mb-3 text-sm font-bold">Add products</p><select className="input" value={productChoice} onChange={e => setProductChoice(e.target.value)}><option value="">Select product</option>{products.filter(product => !form.items.some(item => item.productId === product._id)).map(product => <option key={product._id} value={product._id}>{product.name} · {product.SKU}</option>)}</select><div className="mt-2 grid grid-cols-2 gap-2"><input className="input" type="number" min="1" step="1" value={itemDraft.orderedQuantity} onChange={e => setItemDraft({ ...itemDraft, orderedQuantity: e.target.value })} placeholder="Quantity"/><input className="input" type="number" min="0" step="0.01" value={itemDraft.unitCost} onChange={e => setItemDraft({ ...itemDraft, unitCost: e.target.value })} placeholder="Unit cost"/></div><button type="button" className="button-secondary mt-3 w-full" onClick={addItem} disabled={!productChoice}>Add line item</button></div>{form.items.length > 0 && <div className="mb-4 space-y-2">{form.items.map(item => <div className="rounded-xl bg-slate-50 p-3" key={item.productId}><div className="flex justify-between gap-2 text-sm"><span className="font-semibold">{item.name}</span><button type="button" className="text-rose-600" onClick={() => setForm({ ...form, items: form.items.filter(line => line.productId !== item.productId) })}>Remove</button></div><div className="mt-2 grid grid-cols-2 gap-2"><input className="input" type="number" min="1" value={item.orderedQuantity} onChange={e => updateItem(item.productId, 'orderedQuantity', e.target.value)}/><input className="input" type="number" min="0" step="0.01" value={item.unitCost} onChange={e => updateItem(item.productId, 'unitCost', e.target.value)}/></div></div>)}</div>}<label>Notes<textarea className="input min-h-16" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })}/></label><div className="mb-4 flex justify-between rounded-xl bg-indigo-50 px-3 py-3 text-sm font-bold text-indigo-900"><span>Estimated total</span><span>${total.toFixed(2)}</span></div><button className="button-primary w-full" disabled={saving}>{saving ? 'Creating…' : 'Create purchase order'}</button></form><div className="card overflow-hidden"><div className="grid gap-3 border-b border-slate-100 p-4 md:grid-cols-[1fr_180px]"><div className="relative"><Search className="absolute left-3 top-3 text-slate-400" size={18}/><input className="input pl-10" placeholder="Search order number" value={query.q} onChange={e => setQuery({ ...query, q: e.target.value, page: 1 })}/></div><select className="input" value={query.status} onChange={e => setQuery({ ...query, status: e.target.value, page: 1 })}><option value="">All statuses</option>{['DRAFT','ORDERED','PARTIALLY_RECEIVED','RECEIVED','CANCELLED'].map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select></div>{loading ? <p className="p-10 text-center text-slate-500">Loading purchase orders…</p> : orders.length === 0 ? <p className="p-10 text-center text-slate-500">No purchase orders found.</p> : <div className="overflow-x-auto"><table><thead><tr><th>Order</th><th>Supplier</th><th>Total</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>{orders.map(order => <tr key={order._id}><td className="font-semibold">{order.orderNumber}</td><td>{order.supplier?.name || '—'}</td><td>${Number(order.totalAmount).toFixed(2)}</td><td><span className={badge(order.status)}>{order.status.replaceAll('_', ' ')}</span></td><td className="text-xs">{new Date(order.createdAt).toLocaleDateString()}</td><td><button className="icon-button" onClick={() => openDetails(order._id)}><Eye size={16}/>View</button></td></tr>)}</tbody></table></div>}<div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm text-slate-500"><span>{pagination.total || 0} orders</span><div className="flex items-center gap-2"><button disabled={query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}><ChevronLeft/></button><span>Page {pagination.page || 1} of {pagination.pages || 1}</span><button disabled={query.page >= (pagination.pages || 1)} onClick={() => setQuery({ ...query, page: query.page + 1 })}><ChevronRight/></button></div></div></div></div>{details && <div className="modal-backdrop" onClick={() => setDetails(null)}><div className="modal-card max-w-3xl" onClick={e => e.stopPropagation()}><div className="mb-6 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-wider text-brand">Purchase order</p><h3 className="text-xl font-bold">{details.orderNumber}</h3><p className="text-sm text-slate-500">{details.supplier?.name || 'Supplier'} · ${Number(details.totalAmount).toFixed(2)}</p></div><button onClick={() => setDetails(null)}><X/></button></div><div className="mb-5 flex flex-wrap items-center gap-2"><span className={badge(details.status)}>{details.status.replaceAll('_', ' ')}</span>{details.status === 'DRAFT' && <button className="button-primary px-3 py-2 text-xs" onClick={() => changeStatus('ORDERED')}>Mark ordered</button>}{['DRAFT','ORDERED'].includes(details.status) && <button className="button-danger px-3 py-2 text-xs" onClick={() => changeStatus('CANCELLED')}>Cancel order</button>}</div><div className="overflow-x-auto"><table><thead><tr><th>Product</th><th>Ordered</th><th>Received</th><th>Remaining</th><th>Unit cost</th><th>Receive now</th></tr></thead><tbody>{details.items.map(item => { const remaining = item.orderedQuantity - item.receivedQuantity; return <tr key={item._id}><td><p className="font-semibold">{item.product?.name}</p><p className="text-xs text-slate-400">{item.product?.SKU}</p></td><td>{item.orderedQuantity}</td><td>{item.receivedQuantity}</td><td>{remaining}</td><td>${Number(item.unitCost).toFixed(2)}</td><td>{['ORDERED','PARTIALLY_RECEIVED'].includes(details.status) && remaining > 0 ? <input className="input w-28" type="number" min="0" max={remaining} value={receiveQuantities[item._id] || ''} onChange={e => setReceiveQuantities({ ...receiveQuantities, [item._id]: e.target.value })}/> : '—'}</td></tr>; })}</tbody></table></div>{['ORDERED','PARTIALLY_RECEIVED'].includes(details.status) && <button className="button-primary mt-5 w-full" onClick={receive}>Receive stock</button>}</div></div>}</>; }
+function Login() {
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-function Customers() { const empty={name:'',email:'',phone:'',company:'',address:'',notes:''}; const [customers,setCustomers]=useState([]),[pagination,setPagination]=useState({}),[query,setQuery]=useState({q:'',page:1,limit:8}),[form,setForm]=useState(empty),[editing,setEditing]=useState(null),[details,setDetails]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''); const load=async()=>{setLoading(true);try{const {data}=await api.get('/customers',{params:query});setCustomers(data.customers);setPagination(data.pagination);}catch(e){setError(e.response?.data?.message||'Unable to load customers');}finally{setLoading(false);}};useEffect(()=>{load();},[query.q,query.page]);const save=async e=>{e.preventDefault();try{if(editing)await api.put(`/customers/${editing._id}`,form);else await api.post('/customers',form);setForm(empty);setEditing(null);load();}catch(e){setError(e.response?.data?.message||'Unable to save customer');}};const remove=async id=>{if(!window.confirm('Delete this customer?'))return;try{await api.delete(`/customers/${id}`);load();}catch(e){setError(e.response?.data?.message||'Unable to delete customer');}};const edit=c=>{setEditing(c);setDetails(null);setForm({name:c.name,email:c.email||'',phone:c.phone||'',company:c.company||'',address:c.address||'',notes:c.notes||''});};return <><div className="mb-7"><p className="text-sm text-slate-500">Manage customer relationships</p><h2 className="text-3xl font-bold">Customers</h2></div>{error&&<p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<div className="grid gap-6 lg:grid-cols-[360px_1fr]"><form onSubmit={save} className="card h-fit p-5"><h3 className="mb-5 text-lg font-bold">{editing?'Edit customer':'Add customer'}</h3>{[['name','Name'],['company','Company'],['email','Email'],['phone','Phone']].map(([key,label])=><label key={key}>{label}<input className="input" type={key==='email'?'email':'text'} value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})} required={key==='name'}/></label>)}<label>Address<textarea className="input min-h-16" value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/></label><label>Notes<textarea className="input min-h-16" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label><div className="flex gap-2"><button className="button-primary flex-1">{editing?'Update customer':'Add customer'}</button>{editing&&<button type="button" className="button-secondary" onClick={()=>{setEditing(null);setForm(empty);}}>Cancel</button>}</div></form><div className="card overflow-hidden"><div className="border-b border-slate-100 p-4"><div className="relative"><Search className="absolute left-3 top-3 text-slate-400" size={18}/><input className="input pl-10" placeholder="Search customers" value={query.q} onChange={e=>setQuery({...query,q:e.target.value,page:1})}/></div></div>{loading?<p className="p-10 text-center text-slate-500">Loading customers…</p>:!customers.length?<p className="p-10 text-center text-slate-500">No customers found.</p>:<div className="overflow-x-auto"><table><thead><tr><th>Customer</th><th>Contact</th><th>Company</th><th></th></tr></thead><tbody>{customers.map(c=><tr key={c._id}><td><p className="font-semibold">{c.name}</p><p className="text-xs text-slate-400">{c.address||'No address'}</p></td><td>{c.email||'—'}<p className="text-xs text-slate-400">{c.phone||'—'}</p></td><td>{c.company||'—'}</td><td><div className="flex justify-end gap-2"><button className="icon-button" onClick={()=>setDetails(c)}><Eye size={16}/></button><button className="icon-button" onClick={()=>edit(c)}>Edit</button><button className="icon-button text-rose-600" onClick={()=>remove(c._id)}><Trash2 size={16}/></button></div></td></tr>)}</tbody></table></div>}<div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm text-slate-500"><span>{pagination.total||0} customers</span><div className="flex items-center gap-2"><button disabled={query.page<=1} onClick={()=>setQuery({...query,page:query.page-1})}><ChevronLeft/></button><span>Page {pagination.page||1} of {pagination.pages||1}</span><button disabled={query.page>=(pagination.pages||1)} onClick={()=>setQuery({...query,page:query.page+1})}><ChevronRight/></button></div></div></div></div>{details&&<div className="modal-backdrop" onClick={()=>setDetails(null)}><div className="modal-card max-w-lg" onClick={e=>e.stopPropagation()}><div className="mb-6 flex justify-between"><div><p className="text-xs font-bold uppercase text-brand">Customer details</p><h3 className="text-xl font-bold">{details.name}</h3></div><button onClick={()=>setDetails(null)}><X/></button></div><div className="space-y-4 text-sm"><p><span className="text-slate-400">Company</span><br/><b>{details.company||'—'}</b></p><p><span className="text-slate-400">Contact</span><br/><b>{details.email||'—'} · {details.phone||'—'}</b></p><p><span className="text-slate-400">Address</span><br/><b>{details.address||'—'}</b></p><p><span className="text-slate-400">Notes</span><br/><b>{details.notes||'—'}</b></p></div><button className="button-primary mt-6 w-full" onClick={()=>edit(details)}>Edit customer</button></div></div>}</>; }
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const { data } = await api.post('/auth/login', form);
+      localStorage.setItem('smartstocksy_token', data.token);
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to sign in');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-function SalesOrders() { const [orders,setOrders]=useState([]),[customers,setCustomers]=useState([]),[products,setProducts]=useState([]),[pagination,setPagination]=useState({}),[query,setQuery]=useState({q:'',status:'',page:1,limit:8}),[form,setForm]=useState({customerId:'',notes:'',items:[]}),[choice,setChoice]=useState(''),[draft,setDraft]=useState({orderedQuantity:1,unitPrice:0}),[details,setDetails]=useState(null),[fulfill,setFulfill]=useState({}),[loading,setLoading]=useState(true),[error,setError]=useState('');const load=async()=>{setLoading(true);try{const [o,c,p]=await Promise.all([api.get('/sales-orders',{params:query}),api.get('/customers',{params:{limit:100}}),api.get('/products',{params:{limit:100,sortBy:'name',order:'asc'}})]);setOrders(o.data.salesOrders);setPagination(o.data.pagination);setCustomers(c.data.customers);setProducts(p.data.products);}catch(e){setError(e.response?.data?.message||'Unable to load sales orders');}finally{setLoading(false);}};useEffect(()=>{load();},[query.q,query.status,query.page]);const add=()=>{const p=products.find(x=>x._id===choice);if(!p||form.items.some(x=>x.productId===p._id))return;setForm({...form,items:[...form.items,{productId:p._id,name:p.name,SKU:p.SKU,orderedQuantity:Number(draft.orderedQuantity),unitPrice:Number(draft.unitPrice)}]});setChoice('');setDraft({orderedQuantity:1,unitPrice:0});};const total=form.items.reduce((s,x)=>s+Number(x.orderedQuantity||0)*Number(x.unitPrice||0),0);const save=async e=>{e.preventDefault();try{await api.post('/sales-orders',{customerId:form.customerId,notes:form.notes,items:form.items.map(({productId,orderedQuantity,unitPrice})=>({productId,orderedQuantity:Number(orderedQuantity),unitPrice:Number(unitPrice)}))});setForm({customerId:'',notes:'',items:[]});load();}catch(e){setError(e.response?.data?.message||'Unable to create sales order');}};const open=async id=>{try{setDetails((await api.get(`/sales-orders/${id}`)).data.salesOrder);setFulfill({});}catch(e){setError(e.response?.data?.message||'Unable to load sales order');}};const status=async s=>{try{await api.patch(`/sales-orders/${details._id}/status`,{status:s});load();open(details._id);}catch(e){setError(e.response?.data?.message||'Unable to update status');}};const doFulfill=async()=>{const items=details.items.map(i=>({productId:i.product._id,quantity:Number(fulfill[i._id]||0)})).filter(i=>i.quantity>0);if(!items.length)return setError('Enter fulfilment quantities.');try{await api.post(`/sales-orders/${details._id}/fulfill`,{items});load();open(details._id);window.dispatchEvent(new Event('smartstocksy:alerts-refresh'));}catch(e){setError(e.response?.data?.message||'Unable to fulfil order');}};const badge=s=>s==='FULFILLED'?'badge-green':s==='CANCELLED'?'badge-red':s==='PARTIALLY_FULFILLED'?'badge-amber':'badge-blue';return <><div className="mb-7"><p className="text-sm text-slate-500">Manage customer sales</p><h2 className="text-3xl font-bold">Sales orders</h2></div>{error&&<p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<div className="grid gap-6 xl:grid-cols-[400px_1fr]"><form onSubmit={save} className="card h-fit p-5"><h3 className="mb-5 text-lg font-bold">Create sales order</h3><label>Customer<select className="input" value={form.customerId} onChange={e=>setForm({...form,customerId:e.target.value})} required><option value="">Select customer</option>{customers.map(c=><option key={c._id} value={c._id}>{c.name}</option>)}</select></label><div className="rounded-xl border border-slate-200 p-3"><p className="mb-2 text-sm font-bold">Add products</p><select className="input" value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Select product</option>{products.filter(p=>!form.items.some(i=>i.productId===p._id)).map(p=><option key={p._id} value={p._id}>{p.name} · {p.SKU}</option>)}</select><div className="mt-2 grid grid-cols-2 gap-2"><input className="input" type="number" min="1" value={draft.orderedQuantity} onChange={e=>setDraft({...draft,orderedQuantity:e.target.value})}/><input className="input" type="number" min="0" step="0.01" value={draft.unitPrice} onChange={e=>setDraft({...draft,unitPrice:e.target.value})}/></div><button type="button" className="button-secondary mt-3 w-full" onClick={add} disabled={!choice}>Add line</button></div>{form.items.map(i=><div className="mt-2 rounded-xl bg-slate-50 p-3 text-sm" key={i.productId}><div className="flex justify-between"><b>{i.name}</b><button type="button" className="text-rose-600" onClick={()=>setForm({...form,items:form.items.filter(x=>x.productId!==i.productId)})}>Remove</button></div><p>{i.orderedQuantity} units · ${Number(i.unitPrice).toFixed(2)}</p></div>)}<label className="mt-4">Notes<textarea className="input min-h-16" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label><div className="mb-4 flex justify-between rounded-xl bg-indigo-50 p-3 text-sm font-bold"><span>Total</span><span>${total.toFixed(2)}</span></div><button className="button-primary w-full" disabled={!form.customerId||!form.items.length}>Create order</button></form><div className="card overflow-hidden"><div className="grid gap-3 border-b border-slate-100 p-4 md:grid-cols-[1fr_180px]"><input className="input" placeholder="Search order number" value={query.q} onChange={e=>setQuery({...query,q:e.target.value,page:1})}/><select className="input" value={query.status} onChange={e=>setQuery({...query,status:e.target.value,page:1})}><option value="">All statuses</option>{['DRAFT','CONFIRMED','PARTIALLY_FULFILLED','FULFILLED','CANCELLED'].map(s=><option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</select></div>{loading?<p className="p-10 text-center text-slate-500">Loading sales orders…</p>:!orders.length?<p className="p-10 text-center text-slate-500">No sales orders found.</p>:<div className="overflow-x-auto"><table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>{orders.map(o=><tr key={o._id}><td className="font-semibold">{o.orderNumber}</td><td>{o.customer?.name}</td><td>${Number(o.totalAmount).toFixed(2)}</td><td><span className={badge(o.status)}>{o.status.replaceAll('_',' ')}</span></td><td><button className="icon-button" onClick={()=>open(o._id)}><Eye size={16}/>View</button></td></tr>)}</tbody></table></div>}<div className="flex items-center justify-between border-t border-slate-100 p-3 text-sm text-slate-500"><span>{pagination.total||0} orders</span><div className="flex gap-2"><button disabled={query.page<=1} onClick={()=>setQuery({...query,page:query.page-1})}><ChevronLeft/></button><span>Page {pagination.page||1} of {pagination.pages||1}</span><button disabled={query.page>=(pagination.pages||1)} onClick={()=>setQuery({...query,page:query.page+1})}><ChevronRight/></button></div></div></div></div>{details&&<div className="modal-backdrop" onClick={()=>setDetails(null)}><div className="modal-card max-w-3xl" onClick={e=>e.stopPropagation()}><div className="mb-5 flex justify-between"><div><p className="text-xs font-bold uppercase text-brand">Sales order</p><h3 className="text-xl font-bold">{details.orderNumber}</h3><p className="text-sm text-slate-500">{details.customer?.name}</p></div><button onClick={()=>setDetails(null)}><X/></button></div><div className="mb-4 flex gap-2"><span className={badge(details.status)}>{details.status.replaceAll('_',' ')}</span>{details.status==='DRAFT'&&<button className="button-primary px-3 py-2 text-xs" onClick={()=>status('CONFIRMED')}>Confirm</button>}{['DRAFT','CONFIRMED'].includes(details.status)&&<button className="button-danger px-3 py-2 text-xs" onClick={()=>status('CANCELLED')}>Cancel</button>}</div><table><thead><tr><th>Product</th><th>Ordered</th><th>Fulfilled</th><th>Remaining</th><th>Fulfil now</th></tr></thead><tbody>{details.items.map(i=>{const remaining=i.orderedQuantity-i.fulfilledQuantity;return <tr key={i._id}><td><b>{i.product?.name}</b><p className="text-xs text-slate-400">{i.product?.SKU}</p></td><td>{i.orderedQuantity}</td><td>{i.fulfilledQuantity}</td><td>{remaining}</td><td>{['CONFIRMED','PARTIALLY_FULFILLED'].includes(details.status)&&remaining?<input className="input w-24" type="number" min="0" max={remaining} value={fulfill[i._id]||''} onChange={e=>setFulfill({...fulfill,[i._id]:e.target.value})}/>: '—'}</td></tr>})}</tbody></table>{['CONFIRMED','PARTIALLY_FULFILLED'].includes(details.status)&&<button className="button-primary mt-5 w-full" onClick={doFulfill}>Fulfil stock</button>}</div></div>}</>; }
+  return (
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to access your inventory command center."
+      footer={
+        <>
+          Need a workspace?{' '}
+          <Link className="font-semibold text-cyan-400 hover:text-cyan-300" to="/register">
+            Create account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={submit}>
+        {error && <p className="alert-error">{error}</p>}
+        <label>
+          Email
+          <input
+            className="input"
+            type="email"
+            placeholder="you@company.com"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            required
+          />
+        </label>
+        <label>
+          Password
+          <input
+            className="input"
+            type="password"
+            placeholder="••••••••"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            required
+          />
+        </label>
+        <button className="button-primary mt-2 w-full" disabled={submitting}>
+          {submitting ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
+    </AuthLayout>
+  );
+}
 
-function Suppliers() { const empty = { name: '', email: '', phone: '', company: '', address: '', notes: '' }; const [suppliers, setSuppliers] = useState([]); const [pagination, setPagination] = useState({}); const [query, setQuery] = useState({ q: '', page: 1, limit: 8 }); const [form, setForm] = useState(empty); const [editing, setEditing] = useState(null); const [details, setDetails] = useState(null); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState(''); const load = async () => { setLoading(true); try { const { data } = await api.get('/suppliers', { params: query }); setSuppliers(data.suppliers); setPagination(data.pagination); } catch (err) { setError(err.response?.data?.message || 'Unable to load suppliers'); } finally { setLoading(false); } }; useEffect(() => { load(); }, [query.q, query.page]); const save = async e => { e.preventDefault(); setSaving(true); setError(''); try { if (editing) await api.put(`/suppliers/${editing._id}`, form); else await api.post('/suppliers', form); setForm(empty); setEditing(null); await load(); } catch (err) { setError(err.response?.data?.message || 'Unable to save supplier'); } finally { setSaving(false); } }; const remove = async id => { if (!window.confirm('Delete this supplier?')) return; try { await api.delete(`/suppliers/${id}`); await load(); } catch (err) { setError(err.response?.data?.message || 'Unable to delete supplier'); } }; const edit = supplier => { setEditing(supplier); setDetails(null); setForm({ name: supplier.name, email: supplier.email || '', phone: supplier.phone || '', company: supplier.company || '', address: supplier.address || '', notes: supplier.notes || '' }); }; return <><div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm text-slate-500">Manage vendor relationships</p><h2 className="text-3xl font-bold">Suppliers</h2></div></div>{error && <p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<div className="grid gap-6 lg:grid-cols-[360px_1fr]"><form onSubmit={save} className="card h-fit p-5"><h3 className="mb-5 text-lg font-bold">{editing ? 'Edit supplier' : 'Add supplier'}</h3>{[['name','Name'],['company','Company'],['email','Email'],['phone','Phone']].map(([key, label]) => <label key={key}>{label}<input className="input" type={key === 'email' ? 'email' : 'text'} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} required={key === 'name'}/></label>)}<label>Address<textarea className="input min-h-16" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })}/></label><label>Notes<textarea className="input min-h-16" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })}/></label><div className="flex gap-2"><button className="button-primary flex-1" disabled={saving}>{saving ? 'Saving…' : editing ? 'Update supplier' : 'Add supplier'}</button>{editing && <button type="button" className="button-secondary" onClick={() => { setEditing(null); setForm(empty); }}>Cancel</button>}</div></form><div className="card overflow-hidden"><div className="border-b border-slate-100 p-4"><div className="relative"><Search className="absolute left-3 top-3 text-slate-400" size={18}/><input className="input pl-10" placeholder="Search suppliers" value={query.q} onChange={e => setQuery({ ...query, q: e.target.value, page: 1 })}/></div></div>{loading ? <p className="p-10 text-center text-slate-500">Loading suppliers…</p> : suppliers.length === 0 ? <p className="p-10 text-center text-slate-500">No suppliers found.</p> : <div className="overflow-x-auto"><table><thead><tr><th>Supplier</th><th>Contact</th><th>Company</th><th></th></tr></thead><tbody>{suppliers.map(supplier => <tr key={supplier._id}><td><p className="font-semibold">{supplier.name}</p><p className="text-xs text-slate-400">{supplier.address || 'No address'}</p></td><td><p>{supplier.email || '—'}</p><p className="text-xs text-slate-400">{supplier.phone || '—'}</p></td><td>{supplier.company || '—'}</td><td><div className="flex justify-end gap-2"><button className="icon-button" onClick={() => setDetails(supplier)}><Eye size={16}/></button><button className="icon-button" onClick={() => edit(supplier)}>Edit</button><button className="icon-button text-rose-600" onClick={() => remove(supplier._id)}><Trash2 size={16}/></button></div></td></tr>)}</tbody></table></div>}<div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm text-slate-500"><span>{pagination.total || 0} suppliers</span><div className="flex items-center gap-2"><button disabled={query.page <= 1} onClick={() => setQuery({ ...query, page: query.page - 1 })}><ChevronLeft/></button><span>Page {pagination.page || 1} of {pagination.pages || 1}</span><button disabled={query.page >= (pagination.pages || 1)} onClick={() => setQuery({ ...query, page: query.page + 1 })}><ChevronRight/></button></div></div></div></div>{details && <div className="modal-backdrop" onClick={() => setDetails(null)}><div className="modal-card max-w-lg" onClick={e => e.stopPropagation()}><div className="mb-6 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-wider text-brand">Supplier details</p><h3 className="text-xl font-bold">{details.name}</h3></div><button onClick={() => setDetails(null)}><X/></button></div><div className="space-y-4 text-sm"><div><p className="text-slate-400">Company</p><p className="font-semibold">{details.company || '—'}</p></div><div><p className="text-slate-400">Email and phone</p><p className="font-semibold">{details.email || '—'} · {details.phone || '—'}</p></div><div><p className="text-slate-400">Address</p><p className="font-semibold">{details.address || '—'}</p></div><div><p className="text-slate-400">Notes</p><p className="font-semibold">{details.notes || '—'}</p></div></div><button className="button-primary mt-6 w-full" onClick={() => edit(details)}>Edit supplier</button></div></div>}</>; }
+function Register() {
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-function Alerts() { const [data, setData] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const load = async () => { setLoading(true); try { const response = await api.get('/alerts'); setData(response.data); } catch (err) { setError(err.response?.data?.message || 'Unable to load alerts'); } finally { setLoading(false); } }; useEffect(() => { load(); }, []); if (loading) return <><div className="mb-7"><div className="skeleton mb-3 h-4 w-40"/><div className="skeleton h-9 w-52"/></div><div className="grid gap-6 lg:grid-cols-2"><div className="card h-72"><div className="skeleton h-full w-full"/></div><div className="card h-72"><div className="skeleton h-full w-full"/></div></div></>; if (error) return <div className="rounded-2xl bg-rose-50 p-6 text-rose-700"><h2 className="text-xl font-bold">Alerts unavailable</h2><p className="mt-1">{error}</p></div>; const AlertList = ({ title, items, out }) => <div className="card overflow-hidden"><div className="border-b border-slate-100 px-5 py-4"><div className="flex items-center gap-2"><span className={out ? 'text-rose-600' : 'text-amber-600'}><AlertTriangle size={18}/></span><div><h3 className="font-bold">{title}</h3><p className="text-sm text-slate-500">{items.length} product{items.length === 1 ? '' : 's'} require attention</p></div></div></div>{items.length ? <div className="divide-y divide-slate-100">{items.map(product => <div className="flex items-center justify-between gap-4 px-5 py-4" key={product._id}><div className="min-w-0"><p className="truncate font-semibold">{product.name}</p><p className="text-xs text-slate-400">{product.SKU}</p></div><div className="flex items-center gap-4"><div className="text-right text-sm"><p className={`font-bold ${out ? 'text-rose-700' : 'text-amber-700'}`}>{product.stock} units</p><p className="text-xs text-slate-400">Minimum {product.minStockLevel}</p></div><Link to={`/stock?productId=${product._id}`} className="button-secondary whitespace-nowrap px-3 py-2 text-xs">Stock IN</Link></div></div>)}</div> : <div className="p-10 text-center"><p className="font-semibold text-slate-700">No {out ? 'out-of-stock' : 'low-stock'} products</p><p className="mt-1 text-sm text-slate-500">Your inventory is looking good here.</p></div>}</div>; return <><div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm text-slate-500">Keep inventory healthy</p><h2 className="text-3xl font-bold">Inventory alerts</h2></div><div className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{data.counts.total} active alert{data.counts.total === 1 ? '' : 's'}</div></div><div className="grid gap-6 lg:grid-cols-2"><AlertList title="Low stock" items={data.lowStock} out={false}/><AlertList title="Out of stock" items={data.outOfStock} out/></div></>; }
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const { data } = await api.post('/auth/register', form);
+      localStorage.setItem('smartstocksy_token', data.token);
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to create account');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-function Dashboard() { const [data, setData] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); useEffect(() => { api.get('/dashboard').then(response => setData(response.data)).catch(err => setError(err.response?.data?.message || 'Unable to load dashboard')).finally(() => setLoading(false)); }, []); if (loading) return <><div className="mb-7"><div className="skeleton mb-3 h-4 w-40"/><div className="skeleton h-9 w-64"/></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{[1, 2, 3, 4, 5].map(item => <div className="card h-28" key={item}><div className="skeleton h-full w-full"/></div>)}</div><div className="mt-6 grid gap-6 lg:grid-cols-2"><div className="card h-80"><div className="skeleton h-full w-full"/></div><div className="card h-80"><div className="skeleton h-full w-full"/></div></div></>; if (error) return <div className="rounded-2xl bg-rose-50 p-6 text-rose-700"><h2 className="text-xl font-bold">Dashboard unavailable</h2><p className="mt-1">{error}</p></div>; const summary = data.summary; const categoryData = data.analytics.categoryDistribution; const statusData = data.analytics.stockStatusDistribution; const movementData = data.analytics.movementSummary; const maxCategoryUnits = Math.max(...categoryData.map(item => item.units), 1); const maxMovementUnits = Math.max(...movementData.map(item => item.units), 1); const recent = data.recentActivity || []; const date = value => value ? new Date(value).toLocaleString() : '—'; const cards = [['Total products', summary.totalProducts, 'Products tracked', 'text-brand'], ['Categories', summary.totalCategories, 'Catalog groups', 'text-violet-600'], ['Stock units', summary.totalUnits, 'Units on hand', 'text-cyan-600'], ['Low stock', summary.lowStockProducts, 'Needs attention', 'text-amber-600'], ['Out of stock', summary.outOfStockProducts, 'Currently empty', 'text-rose-600']]; return <><div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm text-slate-500">Good to see you</p><h2 className="text-3xl font-bold">Inventory overview</h2></div><div className="flex flex-wrap gap-2"><Link to="/products" className="button-secondary"><Plus size={16}/>Add product</Link><Link to="/stock" className="button-primary"><ArrowDownToLine size={16}/>Update stock</Link></div></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{cards.map(([label, value, caption, color]) => <div className="card p-5" key={label}><p className="text-sm font-semibold text-slate-500">{label}</p><p className={`mt-2 text-3xl font-bold ${color}`}>{value}</p><p className="mt-1 text-xs text-slate-400">{caption}</p></div>)}</div>{summary.totalProducts === 0 ? <div className="card mt-6 p-12 text-center"><h3 className="text-xl font-bold">Your inventory is ready to grow</h3><p className="mx-auto mt-2 max-w-md text-sm text-slate-500">Add your first product to see category, stock status, and movement analytics here.</p><Link to="/products" className="button-primary mt-5">Add your first product</Link></div> : <><div className="mt-6 grid gap-6 lg:grid-cols-2"><div className="card p-5"><div className="mb-6"><h3 className="font-bold">Inventory by category</h3><p className="text-sm text-slate-500">Units currently held in each group</p></div>{categoryData.length ? <div className="space-y-5">{categoryData.map(item => <div key={item.name}><div className="mb-2 flex justify-between text-sm"><span className="font-semibold">{item.name}</span><span className="text-slate-500">{item.units} units · {item.productCount} products</span></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-brand" style={{ width: `${Math.max((item.units / maxCategoryUnits) * 100, 3)}%` }}/></div></div>)}</div> : <p className="py-10 text-center text-sm text-slate-500">No category data yet.</p>}</div><div className="card p-5"><div className="mb-6"><h3 className="font-bold">Stock status</h3><p className="text-sm text-slate-500">Product health at a glance</p></div>{statusData.length ? <div className="space-y-4">{statusData.map(item => { const color = item.status === 'In stock' ? 'bg-emerald-500' : item.status === 'Low stock' ? 'bg-amber-500' : 'bg-rose-500'; return <div className="flex items-center justify-between rounded-xl bg-slate-50 p-4" key={item.status}><div className="flex items-center gap-3"><span className={`h-3 w-3 rounded-full ${color}`}/><span className="font-semibold">{item.status}</span></div><span className="text-xl font-bold">{item.count}</span></div>; })}</div> : <p className="py-10 text-center text-sm text-slate-500">No stock statuses yet.</p>}</div></div><div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.25fr]"><div className="card p-5"><div className="mb-6"><h3 className="font-bold">Stock movement</h3><p className="text-sm text-slate-500">Units moved by transaction type</p></div>{movementData.length ? <div className="space-y-6">{movementData.map(item => <div key={item.type}><div className="mb-2 flex justify-between text-sm"><span className={`font-bold ${item.type === 'IN' ? 'text-emerald-700' : 'text-rose-700'}`}>Stock {item.type}</span><span className="text-slate-500">{item.units} units · {item.transactionCount} transactions</span></div><div className="h-3 rounded-full bg-slate-100"><div className={`h-3 rounded-full ${item.type === 'IN' ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ width: `${Math.max((item.units / maxMovementUnits) * 100, 3)}%` }}/></div></div>)}</div> : <p className="py-10 text-center text-sm text-slate-500">No stock movement recorded yet.</p>}</div><div className="card overflow-hidden"><div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold">Recent activity</h3><p className="text-sm text-slate-500">Latest inventory movements</p></div><Link to="/transactions" className="text-sm font-bold text-brand hover:text-indigo-700">View all</Link></div>{recent.length ? <div>{recent.slice(0, 5).map(transaction => <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 last:border-0" key={transaction._id}><div className="flex min-w-0 items-center gap-3"><span className={`rounded-lg p-2 ${transaction.type === 'IN' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{transaction.type === 'IN' ? <ArrowDownToLine size={17}/> : <ArrowUpFromLine size={17}/>}</span><div className="min-w-0"><p className="truncate text-sm font-semibold">{transaction.product?.name || 'Deleted product'}</p><p className="text-xs text-slate-400">{date(transaction.createdAt)}</p></div></div><div className="whitespace-nowrap text-right"><p className={`text-sm font-bold ${transaction.type === 'IN' ? 'text-emerald-700' : 'text-rose-700'}`}>{transaction.type === 'IN' ? '+' : '-'}{transaction.quantity}</p><p className="text-xs text-slate-400">units</p></div></div>)}</div> : <p className="p-10 text-center text-sm text-slate-500">No stock activity yet.</p>}</div></div></>}</>; }
+  return (
+    <AuthLayout
+      title="Create your workspace"
+      subtitle="Start managing SKUs, orders, and stock telemetry."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link className="font-semibold text-cyan-400 hover:text-cyan-300" to="/login">
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={submit}>
+        {error && <p className="alert-error">{error}</p>}
+        <label>
+          Name
+          <input
+            className="input"
+            placeholder="Alex Rivera"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            minLength="2"
+            required
+          />
+        </label>
+        <label>
+          Email
+          <input
+            className="input"
+            type="email"
+            placeholder="you@company.com"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            required
+          />
+        </label>
+        <label>
+          Password
+          <input
+            className="input"
+            type="password"
+            placeholder="Minimum 8 characters"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            minLength="8"
+            required
+          />
+        </label>
+        <button className="button-primary mt-2 w-full" disabled={submitting}>
+          {submitting ? 'Creating workspace…' : 'Create account'}
+        </button>
+      </form>
+    </AuthLayout>
+  );
+}
 
-function TransactionHistory() { const [transactions, setTransactions] = useState([]); const [products, setProducts] = useState([]); const [pagination, setPagination] = useState({}); const [filters, setFilters] = useState({ q: '', type: '', productId: '', from: '', to: '', page: 1, limit: 10, sortBy: 'createdAt', order: 'desc' }); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [selected, setSelected] = useState(null); const load = async () => { setLoading(true); try { const [history, productList] = await Promise.all([api.get('/stock/transactions', { params: filters }), api.get('/products', { params: { limit: 100, sortBy: 'name', order: 'asc' } })]); setTransactions(history.data.transactions); setPagination(history.data.pagination); setProducts(productList.data.products); } catch (err) { setError(err.response?.data?.message || 'Unable to load transaction history'); } finally { setLoading(false); } }; useEffect(() => { load(); }, [filters.q, filters.type, filters.productId, filters.from, filters.to, filters.page, filters.sortBy, filters.order]); const update = (key, value) => setFilters(current => ({ ...current, [key]: value, page: key === 'page' ? value : 1 })); const sort = key => setFilters(current => ({ ...current, sortBy: key, order: current.sortBy === key && current.order === 'desc' ? 'asc' : 'desc', page: 1 })); const date = value => value ? new Date(value).toLocaleString() : '—'; return <><div className="mb-7"><p className="text-sm text-slate-500">Review every inventory movement</p><h2 className="text-3xl font-bold">Transaction history</h2></div><div className="card mb-5 grid gap-3 p-4 md:grid-cols-[1fr_150px_190px_145px_145px]"><div className="relative"><Search className="absolute left-3 top-3 text-slate-400" size={18}/><input className="input pl-10" placeholder="Search product or SKU" value={filters.q} onChange={e => update('q', e.target.value)}/></div><select className="input" value={filters.type} onChange={e => update('type', e.target.value)}><option value="">All types</option><option value="IN">Stock IN</option><option value="OUT">Stock OUT</option></select><select className="input" value={filters.productId} onChange={e => update('productId', e.target.value)}><option value="">All products</option>{products.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}</select><input className="input" type="date" value={filters.from} onChange={e => update('from', e.target.value)}/><input className="input" type="date" value={filters.to} onChange={e => update('to', e.target.value)}/></div>{error && <p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<div className="card overflow-x-auto">{loading ? <p className="p-10 text-center text-slate-500">Loading transactions…</p> : transactions.length === 0 ? <p className="p-10 text-center text-slate-500">No transactions match these filters.</p> : <table><thead><tr><th>Product</th><th>Type</th><th><button onClick={() => sort('quantity')}>Quantity ↕</button></th><th>Previous</th><th>Updated</th><th>Notes</th><th><button onClick={() => sort('createdAt')}>Date ↕</button></th><th></th></tr></thead><tbody>{transactions.map(transaction => <tr key={transaction._id}><td><p className="font-semibold">{transaction.product?.name || 'Deleted product'}</p><p className="text-xs text-slate-400">{transaction.product?.SKU || '—'}</p></td><td><span className={transaction.type === 'IN' ? 'badge-green' : 'badge-red'}>{transaction.type}</span></td><td className="font-bold">{transaction.quantity}</td><td>{transaction.previousStock}</td><td>{transaction.updatedStock}</td><td className="max-w-40 truncate">{transaction.notes || '—'}</td><td className="whitespace-nowrap text-xs">{date(transaction.createdAt)}</td><td><button className="icon-button" onClick={() => setSelected(transaction)} title="View details"><Eye size={16}/></button></td></tr>)}</tbody></table>}<div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm text-slate-500"><span>{pagination.total || 0} transactions</span><div className="flex items-center gap-2"><button disabled={(filters.page || 1) <= 1} onClick={() => update('page', filters.page - 1)}><ChevronLeft/></button><span>Page {pagination.page || 1} of {pagination.pages || 1}</span><button disabled={filters.page >= (pagination.pages || 1)} onClick={() => update('page', filters.page + 1)}><ChevronRight/></button></div></div></div>{selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="modal-card max-w-lg" onClick={e => e.stopPropagation()}><div className="mb-6 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-wider text-brand">Transaction details</p><h3 className="text-xl font-bold">{selected.product?.name || 'Deleted product'}</h3></div><button onClick={() => setSelected(null)}><X/></button></div><div className="grid grid-cols-2 gap-4 text-sm"><div><p className="text-slate-400">Type</p><span className={selected.type === 'IN' ? 'badge-green' : 'badge-red'}>{selected.type}</span></div><div><p className="text-slate-400">Quantity</p><p className="font-bold">{selected.quantity}</p></div><div><p className="text-slate-400">Previous stock</p><p className="font-bold">{selected.previousStock}</p></div><div><p className="text-slate-400">Updated stock</p><p className="font-bold">{selected.updatedStock}</p></div><div><p className="text-slate-400">SKU</p><p className="font-semibold">{selected.product?.SKU || '—'}</p></div><div><p className="text-slate-400">Date</p><p className="font-semibold">{date(selected.createdAt)}</p></div><div className="col-span-2"><p className="text-slate-400">Notes</p><p className="font-semibold">{selected.notes || 'No notes'}</p></div></div></div></div>}</>; }
+const emptyProduct = {
+  name: '',
+  SKU: '',
+  description: '',
+  category: '',
+  purchasePrice: 0,
+  sellingPrice: 0,
+  stock: 0,
+  minStockLevel: 0,
+  supplier: ''
+};
 
-function StockManagement() { const location = useLocation(); const [products, setProducts] = useState([]); const [mode, setMode] = useState('IN'); const [form, setForm] = useState({ productId: '', quantity: '', notes: '' }); const [loading, setLoading] = useState(true); const [submitting, setSubmitting] = useState(false); const [error, setError] = useState(''); const [success, setSuccess] = useState(''); const load = async () => { setLoading(true); try { const { data } = await api.get('/products', { params: { limit: 100, sortBy: 'name', order: 'asc' } }); setProducts(data.products); setForm(current => ({ ...current, productId: current.productId || new URLSearchParams(location.search).get('productId') || data.products[0]?._id || '' })); } catch (err) { setError(err.response?.data?.message || 'Unable to load stock'); } finally { setLoading(false); } }; useEffect(() => { load(); }, []); const selected = products.find(p => p._id === form.productId); const quantity = Number(form.quantity); const validQuantity = Number.isInteger(quantity) && quantity > 0; const exceedsStock = mode === 'OUT' && selected && validQuantity && quantity > selected.stock; const submit = async e => { e.preventDefault(); setError(''); setSuccess(''); if (!validQuantity) return setError('Quantity must be a positive integer.'); if (!selected) return setError('Select a product.'); if (exceedsStock) return setError(`Only ${selected.stock} units are available.`); setSubmitting(true); try { const { data } = await api.post(`/stock/${mode.toLowerCase()}`, { productId: form.productId, quantity, notes: form.notes }); setSuccess(data.message); setForm(current => ({ ...current, quantity: '', notes: '' })); await load(); window.dispatchEvent(new Event('smartstocksy:alerts-refresh')); } catch (err) { setError(err.response?.data?.message || 'Unable to update stock'); } finally { setSubmitting(false); } }; return <><div className="mb-7"><p className="text-sm text-slate-500">Record inventory movement</p><h2 className="text-3xl font-bold">Stock management</h2></div><div className="grid gap-6 lg:grid-cols-[390px_1fr]"><form onSubmit={submit} className="card h-fit"><div className="mb-6 flex rounded-xl bg-slate-100 p-1"><button type="button" className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-bold ${mode === 'IN' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`} onClick={() => { setMode('IN'); setError(''); }}><ArrowDownToLine size={16}/>Stock IN</button><button type="button" className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-bold ${mode === 'OUT' ? 'bg-white text-rose-700 shadow-sm' : 'text-slate-500'}`} onClick={() => { setMode('OUT'); setError(''); }}><ArrowUpFromLine size={16}/>Stock OUT</button></div><h3 className="mb-5 text-lg font-bold">{mode === 'IN' ? 'Add inventory' : 'Deduct inventory'}</h3>{error && <p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}{success && <p className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{success}</p>}<label>Product<select className="input" value={form.productId} onChange={e => setForm({ ...form, productId: e.target.value })} required><option value="">Select a product</option>{products.map(p => <option key={p._id} value={p._id}>{p.name} · {p.SKU}</option>)}</select></label>{selected && <div className="mb-4 rounded-xl bg-slate-50 p-3 text-sm"><span className="text-slate-500">Available stock</span><strong className={`ml-2 ${selected.stock <= selected.minStockLevel ? 'text-amber-700' : 'text-ink'}`}>{selected.stock} units</strong></div>}<label>Quantity<input className="input" type="number" min="1" step="1" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })} required/><span className="mt-1 block text-xs font-normal text-slate-400">Enter a whole number greater than zero.</span></label><label>Notes <span className="font-normal text-slate-400">(optional)</span><textarea className="input min-h-20" maxLength="500" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder={mode === 'IN' ? 'Supplier delivery, restock…' : 'Sale, damaged goods…'}/></label><button className={`w-full ${mode === 'IN' ? 'button-primary' : 'button-danger'}`} disabled={submitting || loading || !selected || exceedsStock}>{submitting ? 'Saving…' : mode === 'IN' ? 'Add stock' : 'Deduct stock'}</button></form><div className="card overflow-hidden"><div className="border-b border-slate-100 px-5 py-4"><h3 className="font-bold">Current stock</h3><p className="text-sm text-slate-500">{products.length} products in your inventory</p></div>{loading ? <p className="p-10 text-center text-slate-500">Loading stock…</p> : products.length === 0 ? <p className="p-10 text-center text-slate-500">No products available. Add a product first.</p> : <div className="overflow-x-auto"><table><thead><tr><th>Product</th><th>SKU</th><th>Current stock</th><th>Minimum level</th><th>Status</th></tr></thead><tbody>{products.map(p => { const status = p.stock === 0 ? ['Out of stock', 'badge-red'] : p.stock <= p.minStockLevel ? ['Low stock', 'badge-amber'] : ['In stock', 'badge-green']; return <tr key={p._id}><td className="font-semibold">{p.name}</td><td>{p.SKU}</td><td className="font-bold">{p.stock}</td><td>{p.minStockLevel}</td><td><span className={status[1]}>{status[0]}</span></td></tr>; })}</tbody></table></div>}</div></div></>; }
+function ProductModal({ product, categories, onClose, onSaved }) {
+  const [form, setForm] = useState(product || emptyProduct);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-function Categories() { const [categories, setCategories] = useState([]); const [form, setForm] = useState({ name: '', description: '' }); const [editing, setEditing] = useState(null); const [error, setError] = useState(''); const load = () => api.get('/categories').then(r => setCategories(r.data.categories)); useEffect(() => { load(); }, []); const save = async e => { e.preventDefault(); try { if (editing) await api.put(`/categories/${editing._id}`, form); else await api.post('/categories', form); setForm({ name: '', description: '' }); setEditing(null); setError(''); load(); } catch (err) { setError(err.response?.data?.message || 'Could not save category'); } }; const remove = async id => { if (!window.confirm('Delete this category? Products must be reassigned first.')) return; try { await api.delete(`/categories/${id}`); load(); } catch (err) { setError(err.response?.data?.message || 'Could not delete category'); } }; return <><div className="mb-7"><p className="text-sm text-slate-500">Organize your catalog</p><h2 className="text-3xl font-bold">Categories</h2></div>{error && <p className="mb-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<div className="grid gap-6 lg:grid-cols-[350px_1fr]"><form onSubmit={save} className="card h-fit"><h3 className="mb-5 text-lg font-bold">{editing ? 'Edit category' : 'New category'}</h3><label>Category name<input className="input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required minLength="2"/></label><label>Description<textarea className="input min-h-24" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label><div className="flex gap-2"><button className="button-primary flex-1">{editing ? 'Update' : 'Create'} category</button>{editing && <button type="button" className="button-secondary" onClick={() => { setEditing(null); setForm({ name: '', description: '' }); }}>Cancel</button>}</div></form><div className="card overflow-hidden"><table><thead><tr><th>Category</th><th>Products</th><th></th></tr></thead><tbody>{categories.length ? categories.map(c => <tr key={c._id}><td><p className="font-semibold">{c.name}</p><p className="text-xs text-slate-400">{c.description || 'No description'}</p></td><td>{c.productCount}</td><td><div className="flex justify-end gap-2"><button className="icon-button" onClick={() => { setEditing(c); setForm({ name: c.name, description: c.description }); }}>Edit</button><button className="icon-button text-rose-600" onClick={() => remove(c._id)}><Trash2 size={16}/></button></div></td></tr>) : <tr><td colSpan="3" className="p-10 text-center text-slate-500">No categories yet.</td></tr>}</tbody></table></div></div></>; }
+  const save = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const body = {
+        ...form,
+        purchasePrice: Number(form.purchasePrice),
+        sellingPrice: Number(form.sellingPrice),
+        stock: Number(form.stock),
+        minStockLevel: Number(form.minStockLevel),
+        category: form.category?._id || form.category || null
+      };
+      if (product) await api.put(`/products/${product._id}`, body);
+      else await api.post('/products', body);
+      onSaved();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not save product');
+    } finally {
+      setSaving(false);
+    }
+  };
 
-export default function App() { return <Routes><Route path="/" element={<Landing/>}/><Route path="/login" element={<Login/>}/><Route path="/register" element={<Register/>}/><Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/reports" element={<Protected><Reports/></Protected>}/><Route path="/products" element={<Protected><Products/></Protected>}/><Route path="/categories" element={<Protected><Categories/></Protected>}/><Route path="/suppliers" element={<Protected><Suppliers/></Protected>}/><Route path="/customers" element={<Protected><Customers/></Protected>}/><Route path="/purchase-orders" element={<Protected><PurchaseOrders/></Protected>}/><Route path="/sales-orders" element={<Protected><SalesOrders/></Protected>}/><Route path="/stock" element={<Protected><StockManagement/></Protected>}/><Route path="/transactions" element={<Protected><TransactionHistory/></Protected>}/><Route path="/alerts" element={<Protected><Alerts/></Protected>}/><Route path="*" element={<Navigate to="/dashboard" replace/>}/></Routes>; }
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      subtitle="Catalog item"
+      title={product ? 'Edit product' : 'Add product'}
+    >
+      <form onSubmit={save}>
+        {error && <p className="alert-error">{error}</p>}
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          {[
+            ['name', 'Product name'],
+            ['SKU', 'SKU'],
+            ['supplier', 'Supplier'],
+            ['purchasePrice', 'Purchase price'],
+            ['sellingPrice', 'Selling price'],
+            ['stock', 'Current stock'],
+            ['minStockLevel', 'Minimum stock']
+          ].map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <input
+                className="input"
+                value={form[key]}
+                type={key.includes('Price') || ['stock', 'minStockLevel'].includes(key) ? 'number' : 'text'}
+                step={key.includes('Price') ? '0.01' : '1'}
+                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                required={['name', 'SKU', 'purchasePrice', 'sellingPrice', 'stock', 'minStockLevel'].includes(key)}
+              />
+            </label>
+          ))}
+          <label>
+            Category
+            <select
+              className="input"
+              value={form.category?._id || form.category || ''}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+            >
+              <option value="">Uncategorized</option>
+              {categories.map((c) => (
+                <option key={c._id} value={c._id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="sm:col-span-2">
+            Description
+            <textarea
+              className="input min-h-20"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+          </label>
+        </div>
+        <button className="button-primary mt-2 w-full" disabled={saving}>
+          {saving ? 'Saving…' : 'Save product'}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+
+function Products() {
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [query, setQuery] = useState({ q: '', category: '', stockStatus: '', page: 1, limit: 8 });
+  const [pagination, setPagination] = useState({});
+  const [modal, setModal] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [p, c] = await Promise.all([api.get('/products', { params: query }), api.get('/categories')]);
+      setProducts(p.data.products);
+      setPagination(p.data.pagination);
+      setCategories(c.data.categories);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load products');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [query.q, query.category, query.stockStatus, query.page]);
+
+  const remove = async (id) => {
+    if (!window.confirm('Delete this product?')) return;
+    await api.delete(`/products/${id}`);
+    load();
+    window.dispatchEvent(new Event('smartstocksy:alerts-refresh'));
+  };
+
+  const status = (p) =>
+    p.stock === 0
+      ? ['Out of stock', 'badge-red']
+      : p.stock <= p.minStockLevel
+        ? ['Low stock', 'badge-amber']
+        : ['In stock', 'badge-green'];
+
+  return (
+    <div className="page-enter">
+      <PageHeader
+        eyebrow="Catalog"
+        title="Products"
+        description="Manage SKUs, pricing, categories, and reorder thresholds."
+        actions={
+          <button type="button" className="button-primary" onClick={() => setModal('new')}>
+            <Plus size={17} /> Add product
+          </button>
+        }
+      />
+
+      <div className="card mb-5 grid gap-3 p-4 md:grid-cols-[1fr_200px_180px]">
+        <div className="relative">
+          <Search className="absolute left-3.5 top-3 text-slate-500" size={17} />
+          <input
+            className="input mt-0 pl-10"
+            placeholder="Search name, SKU, or supplier"
+            value={query.q}
+            onChange={(e) => setQuery({ ...query, q: e.target.value, page: 1 })}
+          />
+        </div>
+        <select
+          className="input mt-0"
+          value={query.category}
+          onChange={(e) => setQuery({ ...query, category: e.target.value, page: 1 })}
+        >
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c._id} value={c._id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input mt-0"
+          value={query.stockStatus}
+          onChange={(e) => setQuery({ ...query, stockStatus: e.target.value, page: 1 })}
+        >
+          <option value="">All stock status</option>
+          <option value="inStock">In stock</option>
+          <option value="low">Low stock</option>
+          <option value="out">Out of stock</option>
+        </select>
+      </div>
+
+      {error && <p className="alert-error">{error}</p>}
+
+      <div className="card overflow-hidden">
+        {loading ? (
+          <div className="space-y-3 p-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="skeleton h-12 w-full" />
+            ))}
+          </div>
+        ) : products.length === 0 ? (
+          <EmptyState
+            icon={Package}
+            title="No products match these filters"
+            description="Adjust your search filters or add a new SKU to your catalog."
+            action={
+              <button type="button" className="button-primary" onClick={() => setModal('new')}>
+                <Plus size={16} /> Add product
+              </button>
+            }
+          />
+        ) : (
+          <div className="table-wrapper" tabIndex={0} role="region" aria-label="Products catalog">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>SKU</th>
+                  <th>Category</th>
+                  <th>Stock</th>
+                  <th>Price</th>
+                  <th>Status</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((p) => {
+                  const [label, klass] = status(p);
+                  return (
+                    <tr key={p._id}>
+                      <td>
+                        <p className="font-semibold text-white">{p.name}</p>
+                        <p className="text-xs text-slate-500">{p.supplier || 'No supplier'}</p>
+                      </td>
+                      <td className="font-mono text-xs text-slate-300">{p.SKU}</td>
+                      <td>{p.category?.name || 'Uncategorized'}</td>
+                      <td className="font-mono">
+                        <span className="font-bold text-white">{p.stock}</span>{' '}
+                        <span className="text-xs text-slate-500">/ min {p.minStockLevel}</span>
+                      </td>
+                      <td className="font-mono text-cyan-300">${Number(p.sellingPrice).toFixed(2)}</td>
+                      <td>
+                        <span className={klass}>{label}</span>
+                      </td>
+                      <td>
+                        <div className="flex justify-end gap-1.5">
+                          <button type="button" className="icon-button" onClick={() => setModal(p)}>
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button text-rose-400 hover:text-rose-300"
+                            onClick={() => remove(p._id)}
+                            aria-label={`Delete ${p.name}`}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <Pagination
+          page={pagination.page || 1}
+          pages={pagination.pages || 1}
+          total={pagination.total || 0}
+          label="products"
+          onPageChange={(nextPage) => setQuery({ ...query, page: nextPage })}
+        />
+      </div>
+
+      {modal && (
+        <ProductModal
+          product={modal === 'new' ? null : modal}
+          categories={categories}
+          onClose={() => setModal(null)}
+          onSaved={() => {
+            setModal(null);
+            load();
+            window.dispatchEvent(new Event('smartstocksy:alerts-refresh'));
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function PurchaseOrders() {
+  const [orders, setOrders] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [pagination, setPagination] = useState({});
+  const [query, setQuery] = useState({ q: '', status: '', page: 1, limit: 8 });
+  const [form, setForm] = useState({ supplierId: '', expectedDeliveryDate: '', notes: '', items: [] });
+  const [productChoice, setProductChoice] = useState('');
+  const [itemDraft, setItemDraft] = useState({ orderedQuantity: 1, unitCost: 0 });
+  const [details, setDetails] = useState(null);
+  const [receiveQuantities, setReceiveQuantities] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [orderResponse, supplierResponse, productResponse] = await Promise.all([
+        api.get('/purchase-orders', { params: query }),
+        api.get('/suppliers', { params: { limit: 100 } }),
+        api.get('/products', { params: { limit: 100, sortBy: 'name', order: 'asc' } })
+      ]);
+      setOrders(orderResponse.data.purchaseOrders);
+      setPagination(orderResponse.data.pagination);
+      setSuppliers(supplierResponse.data.suppliers);
+      setProducts(productResponse.data.products);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load purchase orders');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [query.q, query.status, query.page]);
+
+  const addItem = () => {
+    const product = products.find((item) => item._id === productChoice);
+    if (!product || form.items.some((item) => item.productId === product._id)) return;
+    setForm({
+      ...form,
+      items: [
+        ...form.items,
+        {
+          productId: product._id,
+          name: product.name,
+          SKU: product.SKU,
+          orderedQuantity: Number(itemDraft.orderedQuantity),
+          unitCost: Number(itemDraft.unitCost)
+        }
+      ]
+    });
+    setProductChoice('');
+    setItemDraft({ orderedQuantity: 1, unitCost: 0 });
+  };
+
+  const updateItem = (id, key, value) =>
+    setForm({ ...form, items: form.items.map((item) => (item.productId === id ? { ...item, [key]: value } : item)) });
+
+  const total = form.items.reduce(
+    (sum, item) => sum + Number(item.orderedQuantity || 0) * Number(item.unitCost || 0),
+    0
+  );
+
+  const save = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (!form.supplierId || !form.items.length) return setError('Choose a supplier and add at least one product.');
+    if (form.items.some((item) => Number(item.orderedQuantity) < 1 || Number(item.unitCost) < 0))
+      return setError('Quantities must be positive and unit costs cannot be negative.');
+    setSaving(true);
+    try {
+      await api.post('/purchase-orders', {
+        supplierId: form.supplierId,
+        expectedDeliveryDate: form.expectedDeliveryDate || undefined,
+        notes: form.notes,
+        items: form.items.map(({ productId, orderedQuantity, unitCost }) => ({
+          productId,
+          orderedQuantity: Number(orderedQuantity),
+          unitCost: Number(unitCost)
+        }))
+      });
+      setForm({ supplierId: '', expectedDeliveryDate: '', notes: '', items: [] });
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to create purchase order');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openDetails = async (id) => {
+    try {
+      const response = await api.get(`/purchase-orders/${id}`);
+      setDetails(response.data.purchaseOrder);
+      setReceiveQuantities({});
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load order details');
+    }
+  };
+
+  const changeStatus = async (status) => {
+    try {
+      await api.patch(`/purchase-orders/${details._id}/status`, { status });
+      await load();
+      await openDetails(details._id);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to update order status');
+    }
+  };
+
+  const receive = async () => {
+    const items = details.items
+      .map((item) => ({ productId: item.product._id, quantity: Number(receiveQuantities[item._id] || 0) }))
+      .filter((item) => item.quantity > 0);
+    if (!items.length) return setError('Enter a quantity to receive.');
+    try {
+      await api.post(`/purchase-orders/${details._id}/receive`, { items });
+      await load();
+      await openDetails(details._id);
+      window.dispatchEvent(new Event('smartstocksy:alerts-refresh'));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to receive stock');
+    }
+  };
+
+  const badge = (status) =>
+    status === 'RECEIVED'
+      ? 'badge-green'
+      : status === 'CANCELLED'
+        ? 'badge-red'
+        : status === 'PARTIALLY_RECEIVED'
+          ? 'badge-amber'
+          : 'badge-blue';
+
+  return (
+    <div className="page-enter">
+      <PageHeader
+        eyebrow="Procurement"
+        title="Purchase orders"
+        description="Coordinate supplier replenishment and receive stock into inventory."
+      />
+
+      {error && <p className="alert-error">{error}</p>}
+
+      <div className="grid gap-6 xl:grid-cols-[410px_1fr]">
+        <form onSubmit={save} className="card h-fit p-6">
+          <h3 className="mb-5 text-base font-bold text-white">Create purchase order</h3>
+          <label>
+            Supplier
+            <select
+              className="input"
+              value={form.supplierId}
+              onChange={(e) => setForm({ ...form, supplierId: e.target.value })}
+              required
+            >
+              <option value="">Select supplier</option>
+              {suppliers.map((supplier) => (
+                <option key={supplier._id} value={supplier._id}>
+                  {supplier.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Expected delivery
+            <input
+              className="input"
+              type="date"
+              value={form.expectedDeliveryDate}
+              onChange={(e) => setForm({ ...form, expectedDeliveryDate: e.target.value })}
+            />
+          </label>
+
+          <div className="mb-4 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5">
+            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-300">Add products</p>
+            <select
+              className="input mt-0"
+              value={productChoice}
+              onChange={(e) => setProductChoice(e.target.value)}
+            >
+              <option value="">Select product</option>
+              {products
+                .filter((product) => !form.items.some((item) => item.productId === product._id))
+                .map((product) => (
+                  <option key={product._id} value={product._id}>
+                    {product.name} · {product.SKU}
+                  </option>
+                ))}
+            </select>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <input
+                className="input mt-0"
+                type="number"
+                min="1"
+                step="1"
+                value={itemDraft.orderedQuantity}
+                onChange={(e) => setItemDraft({ ...itemDraft, orderedQuantity: e.target.value })}
+                placeholder="Qty"
+              />
+              <input
+                className="input mt-0"
+                type="number"
+                min="0"
+                step="0.01"
+                value={itemDraft.unitCost}
+                onChange={(e) => setItemDraft({ ...itemDraft, unitCost: e.target.value })}
+                placeholder="Unit cost"
+              />
+            </div>
+            <button
+              type="button"
+              className="button-secondary mt-3 w-full py-2 text-xs"
+              onClick={addItem}
+              disabled={!productChoice}
+            >
+              Add line item
+            </button>
+          </div>
+
+          {form.items.length > 0 && (
+            <div className="mb-4 space-y-2">
+              {form.items.map((item) => (
+                <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3" key={item.productId}>
+                  <div className="flex justify-between gap-2 text-sm">
+                    <span className="font-semibold text-white">{item.name}</span>
+                    <button
+                      type="button"
+                      className="text-xs font-semibold text-rose-400 hover:text-rose-300"
+                      onClick={() =>
+                        setForm({ ...form, items: form.items.filter((line) => line.productId !== item.productId) })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <input
+                      className="input mt-0"
+                      type="number"
+                      min="1"
+                      value={item.orderedQuantity}
+                      onChange={(e) => updateItem(item.productId, 'orderedQuantity', e.target.value)}
+                    />
+                    <input
+                      className="input mt-0"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={item.unitCost}
+                      onChange={(e) => updateItem(item.productId, 'unitCost', e.target.value)}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <label>
+            Notes
+            <textarea
+              className="input min-h-16"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </label>
+
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-violet-400/20 bg-violet-500/10 px-4 py-3 text-sm font-bold text-violet-200">
+            <span>Estimated total</span>
+            <span className="font-mono text-cyan-300">${total.toFixed(2)}</span>
+          </div>
+
+          <button className="button-primary w-full" disabled={saving}>
+            {saving ? 'Creating…' : 'Create purchase order'}
+          </button>
+        </form>
+
+        <div className="card overflow-hidden">
+          <div className="grid gap-3 border-b border-white/[0.07] p-4 md:grid-cols-[1fr_190px]">
+            <div className="relative">
+              <Search className="absolute left-3.5 top-3 text-slate-500" size={17} />
+              <input
+                className="input mt-0 pl-10"
+                placeholder="Search order number"
+                value={query.q}
+                onChange={(e) => setQuery({ ...query, q: e.target.value, page: 1 })}
+              />
+            </div>
+            <select
+              className="input mt-0"
+              value={query.status}
+              onChange={(e) => setQuery({ ...query, status: e.target.value, page: 1 })}
+            >
+              <option value="">All statuses</option>
+              {['DRAFT', 'ORDERED', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CANCELLED'].map((st) => (
+                <option key={st} value={st}>
+                  {st.replaceAll('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {loading ? (
+            <div className="space-y-3 p-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="skeleton h-12 w-full" />
+              ))}
+            </div>
+          ) : orders.length === 0 ? (
+            <EmptyState
+              icon={ClipboardList}
+              title="No purchase orders found"
+              description="Create a purchase order on the left to replenish inventory."
+            />
+          ) : (
+            <div className="table-wrapper" tabIndex={0} role="region" aria-label="Purchase orders">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Supplier</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th className="text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((order) => (
+                    <tr key={order._id}>
+                      <td className="font-mono font-semibold text-white">{order.orderNumber}</td>
+                      <td>{order.supplier?.name || '—'}</td>
+                      <td className="font-mono text-cyan-300">${Number(order.totalAmount).toFixed(2)}</td>
+                      <td>
+                        <span className={badge(order.status)}>{order.status.replaceAll('_', ' ')}</span>
+                      </td>
+                      <td className="text-xs text-slate-400">
+                        {new Date(order.createdAt).toLocaleDateString()}
+                      </td>
+                      <td className="text-right">
+                        <button type="button" className="icon-button" onClick={() => openDetails(order._id)}>
+                          <Eye size={15} /> View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <Pagination
+            page={pagination.page || 1}
+            pages={pagination.pages || 1}
+            total={pagination.total || 0}
+            label="orders"
+            onPageChange={(nextPage) => setQuery({ ...query, page: nextPage })}
+          />
+        </div>
+      </div>
+
+      {details && (
+        <Modal
+          open
+          onClose={() => setDetails(null)}
+          subtitle="Purchase order"
+          title={details.orderNumber}
+          maxWidth="max-w-3xl"
+        >
+          <p className="mb-4 text-sm text-slate-400">
+            {details.supplier?.name || 'Supplier'} ·{' '}
+            <span className="font-mono text-cyan-300">${Number(details.totalAmount).toFixed(2)}</span>
+          </p>
+          <div className="mb-5 flex flex-wrap items-center gap-2.5">
+            <span className={badge(details.status)}>{details.status.replaceAll('_', ' ')}</span>
+            {details.status === 'DRAFT' && (
+              <button type="button" className="button-primary px-3 py-1.5 text-xs" onClick={() => changeStatus('ORDERED')}>
+                Mark ordered
+              </button>
+            )}
+            {['DRAFT', 'ORDERED'].includes(details.status) && (
+              <button type="button" className="button-danger px-3 py-1.5 text-xs" onClick={() => changeStatus('CANCELLED')}>
+                Cancel order
+              </button>
+            )}
+          </div>
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Ordered</th>
+                  <th>Received</th>
+                  <th>Remaining</th>
+                  <th>Unit cost</th>
+                  <th>Receive now</th>
+                </tr>
+              </thead>
+              <tbody>
+                {details.items.map((item) => {
+                  const remaining = item.orderedQuantity - item.receivedQuantity;
+                  return (
+                    <tr key={item._id}>
+                      <td>
+                        <p className="font-semibold text-white">{item.product?.name}</p>
+                        <p className="font-mono text-xs text-slate-500">{item.product?.SKU}</p>
+                      </td>
+                      <td className="font-mono">{item.orderedQuantity}</td>
+                      <td className="font-mono">{item.receivedQuantity}</td>
+                      <td className="font-mono">{remaining}</td>
+                      <td className="font-mono text-cyan-300">${Number(item.unitCost).toFixed(2)}</td>
+                      <td>
+                        {['ORDERED', 'PARTIALLY_RECEIVED'].includes(details.status) && remaining > 0 ? (
+                          <input
+                            className="input mt-0 w-24"
+                            type="number"
+                            min="0"
+                            max={remaining}
+                            value={receiveQuantities[item._id] || ''}
+                            onChange={(e) =>
+                              setReceiveQuantities({ ...receiveQuantities, [item._id]: e.target.value })
+                            }
+                          />
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {['ORDERED', 'PARTIALLY_RECEIVED'].includes(details.status) && (
+            <button type="button" className="button-primary mt-5 w-full" onClick={receive}>
+              Receive stock
+            </button>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function Customers() {
+  const empty = { name: '', email: '', phone: '', company: '', address: '', notes: '' };
+  const [customers, setCustomers] = useState([]);
+  const [pagination, setPagination] = useState({});
+  const [query, setQuery] = useState({ q: '', page: 1, limit: 8 });
+  const [form, setForm] = useState(empty);
+  const [editing, setEditing] = useState(null);
+  const [details, setDetails] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/customers', { params: query });
+      setCustomers(data.customers);
+      setPagination(data.pagination);
+    } catch (e) {
+      setError(e.response?.data?.message || 'Unable to load customers');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [query.q, query.page]);
+
+  const save = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      if (editing) await api.put(`/customers/${editing._id}`, form);
+      else await api.post('/customers', form);
+      setForm(empty);
+      setEditing(null);
+      load();
+    } catch (e) {
+      setError(e.response?.data?.message || 'Unable to save customer');
+    }
+  };
+
+  const remove = async (id) => {
+    if (!window.confirm('Delete this customer?')) return;
+    try {
+      await api.delete(`/customers/${id}`);
+      load();
+    } catch (e) {
+      setError(e.response?.data?.message || 'Unable to delete customer');
+    }
+  };
+
+  const edit = (c) => {
+    setEditing(c);
+    setDetails(null);
+    setForm({
+      name: c.name,
+      email: c.email || '',
+      phone: c.phone || '',
+      company: c.company || '',
+      address: c.address || '',
+      notes: c.notes || ''
+    });
+  };
+
+  return (
+    <div className="page-enter">
+      <PageHeader
+        eyebrow="Relationships"
+        title="Customers"
+        description="Manage buyer contacts, companies, and delivery addresses."
+      />
+
+      {error && <p className="alert-error">{error}</p>}
+
+      <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
+        <form onSubmit={save} className="card h-fit p-6">
+          <h3 className="mb-5 text-base font-bold text-white">{editing ? 'Edit customer' : 'Add customer'}</h3>
+          {[
+            ['name', 'Name'],
+            ['company', 'Company'],
+            ['email', 'Email'],
+            ['phone', 'Phone']
+          ].map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <input
+                className="input"
+                type={key === 'email' ? 'email' : 'text'}
+                value={form[key]}
+                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                required={key === 'name'}
+              />
+            </label>
+          ))}
+          <label>
+            Address
+            <textarea
+              className="input min-h-16"
+              value={form.address}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+            />
+          </label>
+          <label>
+            Notes
+            <textarea
+              className="input min-h-16"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </label>
+          <div className="flex gap-2">
+            <button className="button-primary flex-1">{editing ? 'Update customer' : 'Add customer'}</button>
+            {editing && (
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => {
+                  setEditing(null);
+                  setForm(empty);
+                }}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div className="card overflow-hidden">
+          <div className="border-b border-white/[0.07] p-4">
+            <div className="relative">
+              <Search className="absolute left-3.5 top-3 text-slate-500" size={17} />
+              <input
+                className="input mt-0 pl-10"
+                placeholder="Search customers"
+                value={query.q}
+                onChange={(e) => setQuery({ ...query, q: e.target.value, page: 1 })}
+              />
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="space-y-3 p-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="skeleton h-12 w-full" />
+              ))}
+            </div>
+          ) : !customers.length ? (
+            <EmptyState
+              icon={UserRound}
+              title="No customers found"
+              description="Add a customer profile to start creating sales orders."
+            />
+          ) : (
+            <div className="table-wrapper" tabIndex={0} role="region" aria-label="Customers directory">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Contact</th>
+                    <th>Company</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {customers.map((c) => (
+                    <tr key={c._id}>
+                      <td>
+                        <p className="font-semibold text-white">{c.name}</p>
+                        <p className="text-xs text-slate-500">{c.address || 'No address'}</p>
+                      </td>
+                      <td>
+                        <p>{c.email || '—'}</p>
+                        <p className="text-xs text-slate-500">{c.phone || '—'}</p>
+                      </td>
+                      <td>{c.company || '—'}</td>
+                      <td>
+                        <div className="flex justify-end gap-1.5">
+                          <button type="button" className="icon-button" onClick={() => setDetails(c)} aria-label={`View ${c.name}`}>
+                            <Eye size={15} />
+                          </button>
+                          <button type="button" className="icon-button" onClick={() => edit(c)}>
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button text-rose-400 hover:text-rose-300"
+                            onClick={() => remove(c._id)}
+                            aria-label={`Delete ${c.name}`}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <Pagination
+            page={pagination.page || 1}
+            pages={pagination.pages || 1}
+            total={pagination.total || 0}
+            label="customers"
+            onPageChange={(nextPage) => setQuery({ ...query, page: nextPage })}
+          />
+        </div>
+      </div>
+
+      {details && (
+        <Modal
+          open
+          onClose={() => setDetails(null)}
+          subtitle="Customer details"
+          title={details.name}
+          maxWidth="max-w-lg"
+        >
+          <div className="space-y-4 text-sm">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Company</p>
+              <p className="mt-1 font-semibold text-white">{details.company || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Contact</p>
+              <p className="mt-1 font-semibold text-white">
+                {details.email || '—'} · {details.phone || '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Address</p>
+              <p className="mt-1 font-semibold text-white">{details.address || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Notes</p>
+              <p className="mt-1 font-semibold text-white">{details.notes || '—'}</p>
+            </div>
+          </div>
+          <button type="button" className="button-primary mt-6 w-full" onClick={() => edit(details)}>
+            Edit customer
+          </button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function SalesOrders() {
+  const [orders, setOrders] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [pagination, setPagination] = useState({});
+  const [query, setQuery] = useState({ q: '', status: '', page: 1, limit: 8 });
+  const [form, setForm] = useState({ customerId: '', notes: '', items: [] });
+  const [choice, setChoice] = useState('');
+  const [draft, setDraft] = useState({ orderedQuantity: 1, unitPrice: 0 });
+  const [details, setDetails] = useState(null);
+  const [fulfill, setFulfill] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [o, c, p] = await Promise.all([
+        api.get('/sales-orders', { params: query }),
+        api.get('/customers', { params: { limit: 100 } }),
+        api.get('/products', { params: { limit: 100, sortBy: 'name', order: 'asc' } })
+      ]);
+      setOrders(o.data.salesOrders);
+      setPagination(o.data.pagination);
+      setCustomers(c.data.customers);
+      setProducts(p.data.products);
+    } catch (e) {
+      setError(e.response?.data?.message || 'Unable to load sales orders');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [query.q, query.status, query.page]);
+
+  const add = () => {
+    const p = products.find((x) => x._id === choice);
+    if (!p || form.items.some((x) => x.productId === p._id)) return;
+    setForm({
+      ...form,
+      items: [
+        ...form.items,
+        {
+          productId: p._id,
+          name: p.name,
+          SKU: p.SKU,
+          orderedQuantity: Number(draft.orderedQuantity),
+          unitPrice: Number(draft.unitPrice)
+        }
+      ]
+    });
+    setChoice('');
+    setDraft({ orderedQuantity: 1, unitPrice: 0 });
+  };
+
+  const total = form.items.reduce(
+    (s, x) => s + Number(x.orderedQuantity || 0) * Number(x.unitPrice || 0),
+    0
+  );
+
+  const save = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.post('/sales-orders', {
+        customerId: form.customerId,
+        notes: form.notes,
+        items: form.items.map(({ productId, orderedQuantity, unitPrice }) => ({
+          productId,
+          orderedQuantity: Number(orderedQuantity),
+          unitPrice: Number(unitPrice)
+        }))
+      });
+      setForm({ customerId: '', notes: '', items: [] });
+      load();
+    } catch (e) {
+      setError(e.response?.data?.message || 'Unable to create sales order');
+    }
+  };
+
+  const open = async (id) => {
+    try {
+      setDetails((await api.get(`/sales-orders/${id}`)).data.salesOrder);
+      setFulfill({});
+    } catch (e) {
+      setError(e.response?.data?.message || 'Unable to load sales order');
+    }
+  };
+
+  const status = async (s) => {
+    try {
+      await api.patch(`/sales-orders/${details._id}/status`, { status: s });
+      load();
+      open(details._id);
+    } catch (e) {
+      setError(e.response?.data?.message || 'Unable to update status');
+    }
+  };
+
+  const doFulfill = async () => {
+    const items = details.items
+      .map((i) => ({ productId: i.product._id, quantity: Number(fulfill[i._id] || 0) }))
+      .filter((i) => i.quantity > 0);
+    if (!items.length) return setError('Enter fulfilment quantities.');
+    try {
+      await api.post(`/sales-orders/${details._id}/fulfill`, { items });
+      load();
+      open(details._id);
+      window.dispatchEvent(new Event('smartstocksy:alerts-refresh'));
+    } catch (e) {
+      setError(e.response?.data?.message || 'Unable to fulfil order');
+    }
+  };
+
+  const badge = (s) =>
+    s === 'FULFILLED'
+      ? 'badge-green'
+      : s === 'CANCELLED'
+        ? 'badge-red'
+        : s === 'PARTIALLY_FULFILLED'
+          ? 'badge-amber'
+          : 'badge-blue';
+
+  return (
+    <div className="page-enter">
+      <PageHeader
+        eyebrow="Fulfilment"
+        title="Sales orders"
+        description="Create customer orders and fulfil stock with real-time ledger updates."
+      />
+
+      {error && <p className="alert-error">{error}</p>}
+
+      <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
+        <form onSubmit={save} className="card h-fit p-6">
+          <h3 className="mb-5 text-base font-bold text-white">Create sales order</h3>
+          <label>
+            Customer
+            <select
+              className="input"
+              value={form.customerId}
+              onChange={(e) => setForm({ ...form, customerId: e.target.value })}
+              required
+            >
+              <option value="">Select customer</option>
+              {customers.map((c) => (
+                <option key={c._id} value={c._id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5">
+            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-300">Add products</p>
+            <select className="input mt-0" value={choice} onChange={(e) => setChoice(e.target.value)}>
+              <option value="">Select product</option>
+              {products
+                .filter((p) => !form.items.some((i) => i.productId === p._id))
+                .map((p) => (
+                  <option key={p._id} value={p._id}>
+                    {p.name} · {p.SKU}
+                  </option>
+                ))}
+            </select>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <input
+                className="input mt-0"
+                type="number"
+                min="1"
+                value={draft.orderedQuantity}
+                onChange={(e) => setDraft({ ...draft, orderedQuantity: e.target.value })}
+              />
+              <input
+                className="input mt-0"
+                type="number"
+                min="0"
+                step="0.01"
+                value={draft.unitPrice}
+                onChange={(e) => setDraft({ ...draft, unitPrice: e.target.value })}
+              />
+            </div>
+            <button
+              type="button"
+              className="button-secondary mt-3 w-full py-2 text-xs"
+              onClick={add}
+              disabled={!choice}
+            >
+              Add line
+            </button>
+          </div>
+
+          {form.items.map((i) => (
+            <div className="mt-2.5 rounded-xl border border-white/[0.07] bg-white/[0.03] p-3 text-sm" key={i.productId}>
+              <div className="flex justify-between">
+                <b className="text-white">{i.name}</b>
+                <button
+                  type="button"
+                  className="text-xs font-semibold text-rose-400 hover:text-rose-300"
+                  onClick={() => setForm({ ...form, items: form.items.filter((x) => x.productId !== i.productId) })}
+                >
+                  Remove
+                </button>
+              </div>
+              <p className="mt-1 font-mono text-xs text-slate-400">
+                {i.orderedQuantity} units · ${Number(i.unitPrice).toFixed(2)}
+              </p>
+            </div>
+          ))}
+
+          <label className="mt-4">
+            Notes
+            <textarea
+              className="input min-h-16"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </label>
+
+          <div className="mb-4 flex justify-between rounded-xl border border-violet-400/20 bg-violet-500/10 p-3.5 text-sm font-bold text-violet-200">
+            <span>Total</span>
+            <span className="font-mono text-cyan-300">${total.toFixed(2)}</span>
+          </div>
+
+          <button className="button-primary w-full" disabled={!form.customerId || !form.items.length}>
+            Create order
+          </button>
+        </form>
+
+        <div className="card overflow-hidden">
+          <div className="grid gap-3 border-b border-white/[0.07] p-4 md:grid-cols-[1fr_190px]">
+            <div className="relative">
+              <Search className="absolute left-3.5 top-3 text-slate-500" size={17} />
+              <input
+                className="input mt-0 pl-10"
+                placeholder="Search order number"
+                value={query.q}
+                onChange={(e) => setQuery({ ...query, q: e.target.value, page: 1 })}
+              />
+            </div>
+            <select
+              className="input mt-0"
+              value={query.status}
+              onChange={(e) => setQuery({ ...query, status: e.target.value, page: 1 })}
+            >
+              <option value="">All statuses</option>
+              {['DRAFT', 'CONFIRMED', 'PARTIALLY_FULFILLED', 'FULFILLED', 'CANCELLED'].map((s) => (
+                <option key={s} value={s}>
+                  {s.replaceAll('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {loading ? (
+            <div className="space-y-3 p-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="skeleton h-12 w-full" />
+              ))}
+            </div>
+          ) : !orders.length ? (
+            <EmptyState
+              icon={ShoppingCart}
+              title="No sales orders found"
+              description="Create a customer sales order to track fulfilment."
+            />
+          ) : (
+            <div className="table-wrapper" tabIndex={0} role="region" aria-label="Sales orders">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th className="text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((o) => (
+                    <tr key={o._id}>
+                      <td className="font-mono font-semibold text-white">{o.orderNumber}</td>
+                      <td>{o.customer?.name}</td>
+                      <td className="font-mono text-cyan-300">${Number(o.totalAmount).toFixed(2)}</td>
+                      <td>
+                        <span className={badge(o.status)}>{o.status.replaceAll('_', ' ')}</span>
+                      </td>
+                      <td className="text-right">
+                        <button type="button" className="icon-button" onClick={() => open(o._id)}>
+                          <Eye size={15} /> View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <Pagination
+            page={pagination.page || 1}
+            pages={pagination.pages || 1}
+            total={pagination.total || 0}
+            label="orders"
+            onPageChange={(nextPage) => setQuery({ ...query, page: nextPage })}
+          />
+        </div>
+      </div>
+
+      {details && (
+        <Modal
+          open
+          onClose={() => setDetails(null)}
+          subtitle="Sales order"
+          title={details.orderNumber}
+          maxWidth="max-w-3xl"
+        >
+          <p className="mb-4 text-sm text-slate-400">{details.customer?.name}</p>
+          <div className="mb-4 flex flex-wrap gap-2">
+            <span className={badge(details.status)}>{details.status.replaceAll('_', ' ')}</span>
+            {details.status === 'DRAFT' && (
+              <button type="button" className="button-primary px-3 py-1.5 text-xs" onClick={() => status('CONFIRMED')}>
+                Confirm
+              </button>
+            )}
+            {['DRAFT', 'CONFIRMED'].includes(details.status) && (
+              <button type="button" className="button-danger px-3 py-1.5 text-xs" onClick={() => status('CANCELLED')}>
+                Cancel
+              </button>
+            )}
+          </div>
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Ordered</th>
+                  <th>Fulfilled</th>
+                  <th>Remaining</th>
+                  <th>Fulfil now</th>
+                </tr>
+              </thead>
+              <tbody>
+                {details.items.map((i) => {
+                  const remaining = i.orderedQuantity - i.fulfilledQuantity;
+                  return (
+                    <tr key={i._id}>
+                      <td>
+                        <b className="text-white">{i.product?.name}</b>
+                        <p className="font-mono text-xs text-slate-500">{i.product?.SKU}</p>
+                      </td>
+                      <td className="font-mono">{i.orderedQuantity}</td>
+                      <td className="font-mono">{i.fulfilledQuantity}</td>
+                      <td className="font-mono">{remaining}</td>
+                      <td>
+                        {['CONFIRMED', 'PARTIALLY_FULFILLED'].includes(details.status) && remaining ? (
+                          <input
+                            className="input mt-0 w-24"
+                            type="number"
+                            min="0"
+                            max={remaining}
+                            value={fulfill[i._id] || ''}
+                            onChange={(e) => setFulfill({ ...fulfill, [i._id]: e.target.value })}
+                          />
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {['CONFIRMED', 'PARTIALLY_FULFILLED'].includes(details.status) && (
+            <button type="button" className="button-primary mt-5 w-full" onClick={doFulfill}>
+              Fulfil stock
+            </button>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function Suppliers() {
+  const empty = { name: '', email: '', phone: '', company: '', address: '', notes: '' };
+  const [suppliers, setSuppliers] = useState([]);
+  const [pagination, setPagination] = useState({});
+  const [query, setQuery] = useState({ q: '', page: 1, limit: 8 });
+  const [form, setForm] = useState(empty);
+  const [editing, setEditing] = useState(null);
+  const [details, setDetails] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/suppliers', { params: query });
+      setSuppliers(data.suppliers);
+      setPagination(data.pagination);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load suppliers');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [query.q, query.page]);
+
+  const save = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      if (editing) await api.put(`/suppliers/${editing._id}`, form);
+      else await api.post('/suppliers', form);
+      setForm(empty);
+      setEditing(null);
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to save supplier');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async (id) => {
+    if (!window.confirm('Delete this supplier?')) return;
+    try {
+      await api.delete(`/suppliers/${id}`);
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to delete supplier');
+    }
+  };
+
+  const edit = (supplier) => {
+    setEditing(supplier);
+    setDetails(null);
+    setForm({
+      name: supplier.name,
+      email: supplier.email || '',
+      phone: supplier.phone || '',
+      company: supplier.company || '',
+      address: supplier.address || '',
+      notes: supplier.notes || ''
+    });
+  };
+
+  return (
+    <div className="page-enter">
+      <PageHeader
+        eyebrow="Vendors"
+        title="Suppliers"
+        description="Manage vendor relationships, contacts, and procurement notes."
+      />
+
+      {error && <p className="alert-error">{error}</p>}
+
+      <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
+        <form onSubmit={save} className="card h-fit p-6">
+          <h3 className="mb-5 text-base font-bold text-white">{editing ? 'Edit supplier' : 'Add supplier'}</h3>
+          {[
+            ['name', 'Name'],
+            ['company', 'Company'],
+            ['email', 'Email'],
+            ['phone', 'Phone']
+          ].map(([key, label]) => (
+            <label key={key}>
+              {label}
+              <input
+                className="input"
+                type={key === 'email' ? 'email' : 'text'}
+                value={form[key]}
+                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                required={key === 'name'}
+              />
+            </label>
+          ))}
+          <label>
+            Address
+            <textarea
+              className="input min-h-16"
+              value={form.address}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+            />
+          </label>
+          <label>
+            Notes
+            <textarea
+              className="input min-h-16"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </label>
+          <div className="flex gap-2">
+            <button className="button-primary flex-1" disabled={saving}>
+              {saving ? 'Saving…' : editing ? 'Update supplier' : 'Add supplier'}
+            </button>
+            {editing && (
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => {
+                  setEditing(null);
+                  setForm(empty);
+                }}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div className="card overflow-hidden">
+          <div className="border-b border-white/[0.07] p-4">
+            <div className="relative">
+              <Search className="absolute left-3.5 top-3 text-slate-500" size={17} />
+              <input
+                className="input mt-0 pl-10"
+                placeholder="Search suppliers"
+                value={query.q}
+                onChange={(e) => setQuery({ ...query, q: e.target.value, page: 1 })}
+              />
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="space-y-3 p-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="skeleton h-12 w-full" />
+              ))}
+            </div>
+          ) : suppliers.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title="No suppliers found"
+              description="Add a vendor on the left to start creating purchase orders."
+            />
+          ) : (
+            <div className="table-wrapper" tabIndex={0} role="region" aria-label="Suppliers directory">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Supplier</th>
+                    <th>Contact</th>
+                    <th>Company</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {suppliers.map((supplier) => (
+                    <tr key={supplier._id}>
+                      <td>
+                        <p className="font-semibold text-white">{supplier.name}</p>
+                        <p className="text-xs text-slate-500">{supplier.address || 'No address'}</p>
+                      </td>
+                      <td>
+                        <p>{supplier.email || '—'}</p>
+                        <p className="text-xs text-slate-500">{supplier.phone || '—'}</p>
+                      </td>
+                      <td>{supplier.company || '—'}</td>
+                      <td>
+                        <div className="flex justify-end gap-1.5">
+                          <button type="button" className="icon-button" onClick={() => setDetails(supplier)} aria-label={`View ${supplier.name}`}>
+                            <Eye size={15} />
+                          </button>
+                          <button type="button" className="icon-button" onClick={() => edit(supplier)}>
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button text-rose-400 hover:text-rose-300"
+                            onClick={() => remove(supplier._id)}
+                            aria-label={`Delete ${supplier.name}`}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <Pagination
+            page={pagination.page || 1}
+            pages={pagination.pages || 1}
+            total={pagination.total || 0}
+            label="suppliers"
+            onPageChange={(nextPage) => setQuery({ ...query, page: nextPage })}
+          />
+        </div>
+      </div>
+
+      {details && (
+        <Modal
+          open
+          onClose={() => setDetails(null)}
+          subtitle="Supplier details"
+          title={details.name}
+          maxWidth="max-w-lg"
+        >
+          <div className="space-y-4 text-sm">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Company</p>
+              <p className="mt-1 font-semibold text-white">{details.company || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Email and phone</p>
+              <p className="mt-1 font-semibold text-white">
+                {details.email || '—'} · {details.phone || '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Address</p>
+              <p className="mt-1 font-semibold text-white">{details.address || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Notes</p>
+              <p className="mt-1 font-semibold text-white">{details.notes || '—'}</p>
+            </div>
+          </div>
+          <button type="button" className="button-primary mt-6 w-full" onClick={() => edit(details)}>
+            Edit supplier
+          </button>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function Alerts() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api
+      .get('/alerts')
+      .then((response) => setData(response.data))
+      .catch((err) => setError(err.response?.data?.message || 'Unable to load alerts'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="skeleton h-10 w-56" />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="card h-72 p-5"><div className="skeleton h-full w-full" /></div>
+          <div className="card h-72 p-5"><div className="skeleton h-full w-full" /></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="alert-error">
+        <h2 className="text-lg font-bold">Alerts unavailable</h2>
+        <p className="mt-1 text-xs">{error}</p>
+      </div>
+    );
+  }
+
+  const AlertList = ({ title, items, out }) => (
+    <div className="card overflow-hidden">
+      <div className="border-b border-white/[0.07] px-6 py-4">
+        <div className="flex items-center gap-3">
+          <span
+            className={`rounded-xl border p-2 ${
+              out
+                ? 'border-rose-400/25 bg-rose-500/10 text-rose-300'
+                : 'border-amber-400/25 bg-amber-500/10 text-amber-300'
+            }`}
+          >
+            <AlertTriangle size={17} />
+          </span>
+          <div>
+            <h3 className="font-bold text-white">{title}</h3>
+            <p className="text-xs text-slate-400">
+              {items.length} product{items.length === 1 ? '' : 's'} require attention
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {items.length ? (
+        <div className="divide-y divide-white/[0.05]">
+          {items.map((product) => (
+            <div
+              className="flex items-center justify-between gap-4 px-6 py-4 transition hover:bg-white/[0.03]"
+              key={product._id}
+            >
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-white">{product.name}</p>
+                <p className="font-mono text-xs text-slate-500">{product.SKU}</p>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="text-right text-sm">
+                  <p className={`font-mono font-bold ${out ? 'text-rose-300' : 'text-amber-300'}`}>
+                    {product.stock} units
+                  </p>
+                  <p className="text-xs text-slate-500">Min {product.minStockLevel}</p>
+                </div>
+                <Link to={`/stock?productId=${product._id}`} className="button-secondary whitespace-nowrap px-3 py-1.5 text-xs">
+                  Stock IN
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={AlertTriangle}
+          title={`No ${out ? 'out-of-stock' : 'low-stock'} products`}
+          description="Your inventory levels look healthy here."
+        />
+      )}
+    </div>
+  );
+
+  return (
+    <div className="page-enter">
+      <PageHeader
+        eyebrow="Monitoring"
+        title="Inventory alerts"
+        description="Spot low-stock and depleted SKUs before they block fulfilment."
+        actions={
+          <span className="badge-red px-3.5 py-2 text-xs">
+            {data.counts.total} active alert{data.counts.total === 1 ? '' : 's'}
+          </span>
+        }
+      />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <AlertList title="Low stock" items={data.lowStock} out={false} />
+        <AlertList title="Out of stock" items={data.outOfStock} out />
+      </div>
+    </div>
+  );
+}
+
+function TransactionHistory() {
+  const [transactions, setTransactions] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [pagination, setPagination] = useState({});
+  const [filters, setFilters] = useState({
+    q: '',
+    type: '',
+    productId: '',
+    from: '',
+    to: '',
+    page: 1,
+    limit: 10,
+    sortBy: 'createdAt',
+    order: 'desc'
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [selected, setSelected] = useState(null);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [history, productList] = await Promise.all([
+        api.get('/stock/transactions', { params: filters }),
+        api.get('/products', { params: { limit: 100, sortBy: 'name', order: 'asc' } })
+      ]);
+      setTransactions(history.data.transactions);
+      setPagination(history.data.pagination);
+      setProducts(productList.data.products);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load transaction history');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [filters.q, filters.type, filters.productId, filters.from, filters.to, filters.page, filters.sortBy, filters.order]);
+
+  const update = (key, value) =>
+    setFilters((current) => ({ ...current, [key]: value, page: key === 'page' ? value : 1 }));
+
+  const sort = (key) =>
+    setFilters((current) => ({
+      ...current,
+      sortBy: key,
+      order: current.sortBy === key && current.order === 'desc' ? 'asc' : 'desc',
+      page: 1
+    }));
+
+  const formatDate = (value) => (value ? new Date(value).toLocaleString() : '—');
+
+  return (
+    <div className="page-enter">
+      <PageHeader
+        eyebrow="Audit Ledger"
+        title="Transaction history"
+        description="Inspect every Stock IN and Stock OUT movement with before/after balances."
+      />
+
+      <div className="card mb-5 grid gap-3 p-4 md:grid-cols-[1fr_140px_190px_145px_145px]">
+        <div className="relative">
+          <Search className="absolute left-3.5 top-3 text-slate-500" size={17} />
+          <input
+            className="input mt-0 pl-10"
+            placeholder="Search product or SKU"
+            value={filters.q}
+            onChange={(e) => update('q', e.target.value)}
+          />
+        </div>
+        <select className="input mt-0" value={filters.type} onChange={(e) => update('type', e.target.value)}>
+          <option value="">All types</option>
+          <option value="IN">Stock IN</option>
+          <option value="OUT">Stock OUT</option>
+        </select>
+        <select className="input mt-0" value={filters.productId} onChange={(e) => update('productId', e.target.value)}>
+          <option value="">All products</option>
+          {products.map((p) => (
+            <option key={p._id} value={p._id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <input className="input mt-0" type="date" value={filters.from} onChange={(e) => update('from', e.target.value)} />
+        <input className="input mt-0" type="date" value={filters.to} onChange={(e) => update('to', e.target.value)} />
+      </div>
+
+      {error && <p className="alert-error">{error}</p>}
+
+      <div className="card overflow-hidden">
+        {loading ? (
+          <div className="space-y-3 p-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="skeleton h-12 w-full" />
+            ))}
+          </div>
+        ) : transactions.length === 0 ? (
+          <EmptyState
+            icon={History}
+            title="No transactions match these filters"
+            description="Record a stock movement or clear your filters to inspect the ledger."
+          />
+        ) : (
+          <div className="table-wrapper" tabIndex={0} role="region" aria-label="Transaction history">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Type</th>
+                  <th>
+                    <button type="button" className="hover:text-white" onClick={() => sort('quantity')}>
+                      Quantity ↕
+                    </button>
+                  </th>
+                  <th>Previous</th>
+                  <th>Updated</th>
+                  <th>Notes</th>
+                  <th>
+                    <button type="button" className="hover:text-white" onClick={() => sort('createdAt')}>
+                      Date ↕
+                    </button>
+                  </th>
+                  <th className="text-right">Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {transactions.map((transaction) => (
+                  <tr key={transaction._id}>
+                    <td>
+                      <p className="font-semibold text-white">{transaction.product?.name || 'Deleted product'}</p>
+                      <p className="font-mono text-xs text-slate-500">{transaction.product?.SKU || '—'}</p>
+                    </td>
+                    <td>
+                      <span className={transaction.type === 'IN' ? 'badge-green' : 'badge-red'}>
+                        {transaction.type}
+                      </span>
+                    </td>
+                    <td className="font-mono font-bold text-white">{transaction.quantity}</td>
+                    <td className="font-mono text-slate-400">{transaction.previousStock}</td>
+                    <td className="font-mono text-cyan-300">{transaction.updatedStock}</td>
+                    <td className="max-w-44 truncate text-slate-400">{transaction.notes || '—'}</td>
+                    <td className="whitespace-nowrap text-xs text-slate-400">{formatDate(transaction.createdAt)}</td>
+                    <td className="text-right">
+                      <button
+                        type="button"
+                        className="icon-button"
+                        onClick={() => setSelected(transaction)}
+                        title="View details"
+                        aria-label="View transaction details"
+                      >
+                        <Eye size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <Pagination
+          page={pagination.page || 1}
+          pages={pagination.pages || 1}
+          total={pagination.total || 0}
+          label="transactions"
+          onPageChange={(nextPage) => update('page', nextPage)}
+        />
+      </div>
+
+      {selected && (
+        <Modal
+          open
+          onClose={() => setSelected(null)}
+          subtitle="Transaction details"
+          title={selected.product?.name || 'Deleted product'}
+          maxWidth="max-w-lg"
+        >
+          <div className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Type</p>
+              <span className={`mt-1 ${selected.type === 'IN' ? 'badge-green' : 'badge-red'}`}>{selected.type}</span>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Quantity</p>
+              <p className="mt-1 font-mono font-bold text-white">{selected.quantity}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Previous stock</p>
+              <p className="mt-1 font-mono font-bold text-slate-300">{selected.previousStock}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Updated stock</p>
+              <p className="mt-1 font-mono font-bold text-cyan-300">{selected.updatedStock}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">SKU</p>
+              <p className="mt-1 font-mono font-semibold text-white">{selected.product?.SKU || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-slate-500">Date</p>
+              <p className="mt-1 text-xs font-semibold text-slate-300">{formatDate(selected.createdAt)}</p>
+            </div>
+            <div className="col-span-2">
+              <p className="text-xs uppercase tracking-wider text-slate-500">Notes</p>
+              <p className="mt-1 font-semibold text-white">{selected.notes || 'No notes'}</p>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function StockManagement() {
+  const location = useLocation();
+  const [products, setProducts] = useState([]);
+  const [mode, setMode] = useState('IN');
+  const [form, setForm] = useState({ productId: '', quantity: '', notes: '' });
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/products', { params: { limit: 100, sortBy: 'name', order: 'asc' } });
+      setProducts(data.products);
+      setForm((current) => ({
+        ...current,
+        productId: current.productId || new URLSearchParams(location.search).get('productId') || data.products[0]?._id || ''
+      }));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load stock');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const selected = products.find((p) => p._id === form.productId);
+  const quantity = Number(form.quantity);
+  const validQuantity = Number.isInteger(quantity) && quantity > 0;
+  const exceedsStock = mode === 'OUT' && selected && validQuantity && quantity > selected.stock;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    if (!validQuantity) return setError('Quantity must be a positive integer.');
+    if (!selected) return setError('Select a product.');
+    if (exceedsStock) return setError(`Only ${selected.stock} units are available.`);
+    setSubmitting(true);
+    try {
+      const { data } = await api.post(`/stock/${mode.toLowerCase()}`, {
+        productId: form.productId,
+        quantity,
+        notes: form.notes
+      });
+      setSuccess(data.message);
+      setForm((current) => ({ ...current, quantity: '', notes: '' }));
+      await load();
+      window.dispatchEvent(new Event('smartstocksy:alerts-refresh'));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to update stock');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="page-enter">
+      <PageHeader
+        eyebrow="Stock Engine"
+        title="Stock management"
+        description="Adjust inventory levels with instant validation and audit logging."
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[390px_1fr]">
+        <form onSubmit={submit} className="card h-fit p-6">
+          <div className="mb-6 flex rounded-xl border border-white/[0.08] bg-[#060913] p-1">
+            <button
+              type="button"
+              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                mode === 'IN'
+                  ? 'bg-emerald-500/20 text-emerald-300 shadow-[0_0_16px_-4px_rgba(16,185,129,0.5)]'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+              onClick={() => {
+                setMode('IN');
+                setError('');
+              }}
+            >
+              <ArrowDownToLine size={15} /> Stock IN
+            </button>
+            <button
+              type="button"
+              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition ${
+                mode === 'OUT'
+                  ? 'bg-rose-500/20 text-rose-300 shadow-[0_0_16px_-4px_rgba(244,63,94,0.5)]'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+              onClick={() => {
+                setMode('OUT');
+                setError('');
+              }}
+            >
+              <ArrowUpFromLine size={15} /> Stock OUT
+            </button>
+          </div>
+
+          <h3 className="mb-5 text-base font-bold text-white">
+            {mode === 'IN' ? 'Add inventory' : 'Deduct inventory'}
+          </h3>
+          {error && <p className="alert-error">{error}</p>}
+          {success && <p className="alert-success">{success}</p>}
+
+          <label>
+            Product
+            <select
+              className="input"
+              value={form.productId}
+              onChange={(e) => setForm({ ...form, productId: e.target.value })}
+              required
+            >
+              <option value="">Select a product</option>
+              {products.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.name} · {p.SKU}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {selected && (
+            <div className="mb-4 flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 text-sm">
+              <span className="text-slate-400">Available stock</span>
+              <strong
+                className={`font-mono ${
+                  selected.stock <= selected.minStockLevel ? 'text-amber-300' : 'text-cyan-300'
+                }`}
+              >
+                {selected.stock} units
+              </strong>
+            </div>
+          )}
+
+          <label>
+            Quantity
+            <input
+              className="input"
+              type="number"
+              min="1"
+              step="1"
+              value={form.quantity}
+              onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+              required
+            />
+            <span className="mt-1.5 block text-[11px] font-normal normal-case tracking-normal text-slate-500">
+              Enter a whole number greater than zero.
+            </span>
+          </label>
+
+          <label>
+            Notes <span className="font-normal normal-case text-slate-500">(optional)</span>
+            <textarea
+              className="input min-h-20"
+              maxLength="500"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              placeholder={mode === 'IN' ? 'Supplier delivery, restock…' : 'Sale, damaged goods…'}
+            />
+          </label>
+
+          <button
+            className={`w-full ${mode === 'IN' ? 'button-primary' : 'button-danger'}`}
+            disabled={submitting || loading || !selected || exceedsStock}
+          >
+            {submitting ? 'Saving…' : mode === 'IN' ? 'Add stock' : 'Deduct stock'}
+          </button>
+        </form>
+
+        <div className="card overflow-hidden">
+          <div className="border-b border-white/[0.07] px-6 py-4">
+            <h3 className="font-bold text-white">Current stock</h3>
+            <p className="text-xs text-slate-400">{products.length} products in your inventory</p>
+          </div>
+          {loading ? (
+            <div className="space-y-3 p-6">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="skeleton h-12 w-full" />
+              ))}
+            </div>
+          ) : products.length === 0 ? (
+            <EmptyState
+              icon={Boxes}
+              title="No products available"
+              description="Add a product first before recording stock movements."
+            />
+          ) : (
+            <div className="table-wrapper" tabIndex={0} role="region" aria-label="Current stock levels">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Current stock</th>
+                    <th>Minimum level</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map((p) => {
+                    const status =
+                      p.stock === 0
+                        ? ['Out of stock', 'badge-red']
+                        : p.stock <= p.minStockLevel
+                          ? ['Low stock', 'badge-amber']
+                          : ['In stock', 'badge-green'];
+                    return (
+                      <tr key={p._id}>
+                        <td className="font-semibold text-white">{p.name}</td>
+                        <td className="font-mono text-xs text-slate-400">{p.SKU}</td>
+                        <td className="font-mono font-bold text-white">{p.stock}</td>
+                        <td className="font-mono text-slate-400">{p.minStockLevel}</td>
+                        <td>
+                          <span className={status[1]}>{status[0]}</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Categories() {
+  const [categories, setCategories] = useState([]);
+  const [form, setForm] = useState({ name: '', description: '' });
+  const [editing, setEditing] = useState(null);
+  const [error, setError] = useState('');
+
+  const load = () => api.get('/categories').then((r) => setCategories(r.data.categories));
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const save = async (e) => {
+    e.preventDefault();
+    try {
+      if (editing) await api.put(`/categories/${editing._id}`, form);
+      else await api.post('/categories', form);
+      setForm({ name: '', description: '' });
+      setEditing(null);
+      setError('');
+      load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not save category');
+    }
+  };
+
+  const remove = async (id) => {
+    if (!window.confirm('Delete this category? Products must be reassigned first.')) return;
+    try {
+      await api.delete(`/categories/${id}`);
+      load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not delete category');
+    }
+  };
+
+  return (
+    <div className="page-enter">
+      <PageHeader
+        eyebrow="Taxonomy"
+        title="Categories"
+        description="Organize your product catalog into structured groups."
+      />
+
+      {error && <p className="alert-error">{error}</p>}
+
+      <div className="grid gap-6 lg:grid-cols-[350px_1fr]">
+        <form onSubmit={save} className="card h-fit p-6">
+          <h3 className="mb-5 text-base font-bold text-white">{editing ? 'Edit category' : 'New category'}</h3>
+          <label>
+            Category name
+            <input
+              className="input"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+              minLength="2"
+            />
+          </label>
+          <label>
+            Description
+            <textarea
+              className="input min-h-24"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+          </label>
+          <div className="flex gap-2">
+            <button className="button-primary flex-1">{editing ? 'Update' : 'Create'} category</button>
+            {editing && (
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => {
+                  setEditing(null);
+                  setForm({ name: '', description: '' });
+                }}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div className="card overflow-hidden">
+          {categories.length ? (
+            <div className="table-wrapper" tabIndex={0} role="region" aria-label="Categories list">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Products</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {categories.map((c) => (
+                    <tr key={c._id}>
+                      <td>
+                        <p className="font-semibold text-white">{c.name}</p>
+                        <p className="text-xs text-slate-500">{c.description || 'No description'}</p>
+                      </td>
+                      <td>
+                        <span className="badge-purple font-mono">{c.productCount}</span>
+                      </td>
+                      <td>
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            className="icon-button"
+                            onClick={() => {
+                              setEditing(c);
+                              setForm({ name: c.name, description: c.description });
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button text-rose-400 hover:text-rose-300"
+                            onClick={() => remove(c._id)}
+                            aria-label={`Delete ${c.name}`}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <EmptyState
+              icon={Tags}
+              title="No categories yet"
+              description="Create your first category on the left to group products."
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
+      <Route path="/reports" element={<Protected><Reports /></Protected>} />
+      <Route path="/products" element={<Protected><Products /></Protected>} />
+      <Route path="/categories" element={<Protected><Categories /></Protected>} />
+      <Route path="/suppliers" element={<Protected><Suppliers /></Protected>} />
+      <Route path="/customers" element={<Protected><Customers /></Protected>} />
+      <Route path="/purchase-orders" element={<Protected><PurchaseOrders /></Protected>} />
+      <Route path="/sales-orders" element={<Protected><SalesOrders /></Protected>} />
+      <Route path="/stock" element={<Protected><StockManagement /></Protected>} />
+      <Route path="/transactions" element={<Protected><TransactionHistory /></Protected>} />
+      <Route path="/alerts" element={<Protected><Alerts /></Protected>} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
+}
