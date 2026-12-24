@@ -161,21 +161,30 @@ function Shell({ children }) {
                     key={to}
                     to={to}
                     className={({ isActive }) =>
-                      `group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition duration-150 ${
+                      `group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
                         isActive
-                          ? 'border border-violet-400/25 bg-gradient-to-r from-violet-600/20 to-cyan-500/10 text-white shadow-[0_0_20px_-8px_rgba(124,58,237,0.6)]'
-                          : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'
+                          ? 'border border-violet-400/30 bg-gradient-to-r from-violet-600/25 via-indigo-600/15 to-cyan-500/10 text-white shadow-[0_0_24px_-8px_rgba(124,58,237,0.65)] before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-gradient-to-b before:from-violet-400 before:to-cyan-400'
+                          : 'border border-transparent text-slate-400 hover:translate-x-0.5 hover:border-white/[0.06] hover:bg-white/[0.04] hover:text-slate-100'
                       }`
                     }
                   >
-                    <span className="flex items-center gap-3">
-                      <Icon size={17} className="shrink-0" />
-                      <span>{label}</span>
-                    </span>
-                    {badge > 0 && (
-                      <span className="rounded-full border border-rose-400/30 bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">
-                        {badge > 99 ? '99+' : badge}
-                      </span>
+                    {({ isActive }) => (
+                      <>
+                        <span className="flex items-center gap-3">
+                          <Icon
+                            size={17}
+                            className={`shrink-0 transition-colors ${
+                              isActive ? 'text-cyan-300' : 'text-slate-500 group-hover:text-slate-200'
+                            }`}
+                          />
+                          <span>{label}</span>
+                        </span>
+                        {badge > 0 && (
+                          <span className="rounded-full border border-rose-400/30 bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+                            {badge > 99 ? '99+' : badge}
+                          </span>
+                        )}
+                      </>
                     )}
                   </NavLink>
                 ))}
