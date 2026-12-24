@@ -105,27 +105,48 @@ export default function OnboardingTour({ open, onClose, onFinish, user }) {
     return () => clearTimeout(timer);
   }, [open, step, current.route, location.pathname, measureTarget, navigate]);
 
-  // Track scroll & resize while tour is open
+  // Track scroll, resize, and target element size changes while tour is open
   useEffect(() => {
     if (!open) return;
     const update = () => measureTarget();
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
+
+    let observer;
+    const primary = document.querySelector(current.target);
+    const fallback = document.querySelector(current.fallbackTarget);
+    const el = isElementVisible(primary) ? primary : isElementVisible(fallback) ? fallback : null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(update);
+      observer.observe(el);
+    }
+
     return () => {
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
+      observer?.disconnect();
     };
-  }, [open, measureTarget]);
+  }, [open, measureTarget, current.target, current.fallbackTarget, step]);
 
-  // Escape key dismisses tour
+  // Keyboard navigation: Escape to close, ArrowRight/ArrowLeft to step
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowRight' && step < TOUR_STEPS.length - 1) {
+        goToStep(step + 1);
+      } else if (e.key === 'ArrowLeft' && step > 0) {
+        goToStep(step - 1);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, step]);
 
   // Compute responsive tooltip position
   useLayoutEffect(() => {
@@ -208,6 +229,7 @@ export default function OnboardingTour({ open, onClose, onFinish, user }) {
       {/* Floating Tooltip Card */}
       <div
         ref={tooltipRef}
+        aria-live="polite"
         className="pointer-events-auto fixed z-[51] w-[calc(100vw-24px)] max-w-[380px] rounded-2xl border border-violet-400/30 bg-[#0b101e]/95 p-5 shadow-[0_24px_70px_-12px_rgba(0,0,0,0.9),0_0_36px_-10px_rgba(124,58,237,0.45)] backdrop-blur-xl transition-all duration-300"
         style={{ top: tooltipPos.top, left: tooltipPos.left }}
       >
