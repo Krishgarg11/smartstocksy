@@ -23,6 +23,11 @@ const userSchema = new mongoose.Schema(
       required: [true, 'Password is required'],
       minlength: [8, 'Password must be at least 8 characters'],
       select: false
+    },
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user'
     }
   },
   { timestamps: true }
@@ -39,7 +44,7 @@ userSchema.methods.comparePassword = function comparePassword(candidate) {
 };
 
 userSchema.methods.toSafeObject = function toSafeObject() {
-  return { id: this._id.toString(), name: this.name, email: this.email, createdAt: this.createdAt };
+  return { id: this._id.toString(), name: this.name, email: this.email, role: this.role, createdAt: this.createdAt };
 };
 
 export default mongoose.model('User', userSchema);

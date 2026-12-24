@@ -26,6 +26,13 @@ export async function requireAuth(req, res, next) {
   }
 }
 
+export function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ success: false, message: 'Admin access required' });
+  }
+  next();
+}
+
 export function assertOwnership(resource, req, res, next) {
   if (!resource) return res.status(404).json({ success: false, message: 'Resource not found' });
   if (resource.user?.toString() !== req.userId.toString()) {
