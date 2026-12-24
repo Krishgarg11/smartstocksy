@@ -97,7 +97,8 @@
   }
 
   .skeleton {
-    @apply rounded-xl bg-gradient-to-r from-white/[0.04] via-white/[0.09] to-white/[0.04] bg-[length:200%_100%] animate-shimmer;
+    @apply rounded-xl bg-gradient-to-r from-white/[0.04] via-white/[0.09] to-white/[0.04] bg-[length:200%_100%];
+    animation: skeletonShimmer 1.8s linear infinite;
   }
 
   .table-wrapper {
@@ -153,7 +154,27 @@
   }
 
   .page-enter {
-    @apply animate-fade-up;
+    animation: pageFadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pageFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -184,7 +205,7 @@ dialog.saas-dialog::backdrop {
 }
 
 dialog.saas-dialog[open] {
-  animation: fadeUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pageFadeUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (max-width: 767px) {
