@@ -15,7 +15,7 @@ import reportsRoutes from './routes/reportsRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 const app = express();
-app.use(cors({ origin: env.clientUrl }));
+app.use(cors({ origin: env.frontendUrl }));
 app.use(express.json({ limit: '10kb' }));
 app.get('/api/health', (req, res) => res.json({ success: true, message: 'SmartStocksy API is running' }));
 app.use('/api/auth', authRoutes);
