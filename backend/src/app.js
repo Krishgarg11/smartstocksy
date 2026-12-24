@@ -7,6 +7,7 @@ import categoryRoutes from './routes/categoryRoutes.js';
 import stockRoutes from './routes/stockRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import alertsRoutes from './routes/alertsRoutes.js';
+import supplierRoutes from './routes/supplierRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 const app = express();
@@ -19,6 +20,7 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/stock', stockRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/alerts', alertsRoutes);
+app.use('/api/suppliers', supplierRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
