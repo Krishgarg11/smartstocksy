@@ -1,0 +1,12 @@
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import request from 'supertest';
+process.env.JWT_SECRET = 'test-secret-for-smartstocksy'; process.env.JWT_EXPIRES_IN = '1h'; process.env.CLIENT_URL = 'http://localhost:5173';
+const { default: app } = await import('../src/app.js'); let mongo; let token; let other;
+before(async () => { mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); token = (await request(app).post('/api/auth/register').send({ name: 'Report User', email: 'reports@example.com', password: 'password123' })).body.token; other = (await request(app).post('/api/auth/register').send({ name: 'Other User', email: 'reports-other@example.com', password: 'password123' })).body.token; });
+after(async () => { await mongoose.disconnect(); await mongo.stop(); });
+const auth = t => ({ Authorization: `Bearer ${t}` });
+test('calculates owned inventory and stock reports with filters', async () => { const product = await request(app).post('/api/products').set(auth(token)).send({ name: 'Report Item', SKU: 'report-item', purchasePrice: 4, sellingPrice: 8, stock: 2, minStockLevel: 3 }); await request(app).post('/api/stock/in').set(auth(token)).send({ productId: product.body.product._id, quantity: 5 }); const response = await request(app).get('/api/reports').query({ type: 'stock' }).set(auth(token)); assert.equal(response.status, 200); assert.equal(response.body.inventory.products, 1); assert.equal(response.body.inventory.units, 7); assert.equal(response.body.inventory.valuation, 28); assert.equal(response.body.inventory.lowStock, 0); assert.equal(response.body.movements[0].units, 5); });
+test('isolates reports and rejects unauthenticated access', async () => { await request(app).post('/api/products').set(auth(other)).send({ name: 'Other Item', SKU: 'other-report', purchasePrice: 1, sellingPrice: 2, stock: 9, minStockLevel: 1 }); const own = await request(app).get('/api/reports').set(auth(token)); assert.equal(own.body.inventory.products, 1); assert.equal(own.body.inventory.units, 7); assert.equal((await request(app).get('/api/reports')).status, 401); });
