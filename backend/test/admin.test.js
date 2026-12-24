@@ -36,6 +36,7 @@ test('prevents ordinary users from self-assigning admin role on registration', a
 
   assert.equal(response.status, 201);
   assert.equal(response.body.user.role, 'user');
+  assert.ok(response.body.user.lastSeenAt);
 });
 
 test('creates an admin account idempotently with hashed password', async () => {
@@ -63,7 +64,7 @@ test('creates an admin account idempotently with hashed password', async () => {
   assert.equal(count, 1);
 });
 
-test('enforces admin-only access on /api/admin routes', async () => {
+test('enforces admin-only access, heartbeat tracking, and user filtering', async () => {
   const unauth = await request(app).get('/api/admin/overview');
   assert.equal(unauth.status, 401);
 
@@ -76,6 +77,35 @@ test('enforces admin-only access on /api/admin routes', async () => {
     .set('Authorization', `Bearer ${userLogin.body.token}`);
   assert.equal(userBlocked.status, 403);
 
+  const userListBlocked = await request(app)
+    .get('/api/admin/users')
+    .set('Authorization', `Bearer ${userLogin.body.token}`);
+  assert.equal(userListBlocked.status, 403);
+
+  // Heartbeat throttles immediate repeats within 60s
+  const hb1 = await request(app)
+    .post('/api/auth/heartbeat')
+    .set('Authorization', `Bearer ${userLogin.body.token}`);
+  assert.equal(hb1.status, 200);
+  assert.equal(hb1.body.updated, false);
+
+  // Stale lastSeenAt (> 60s ago) triggers a DB update on heartbeat
+  await User.updateOne(
+    { email: 'regular@example.com' },
+    { $set: { lastSeenAt: new Date(Date.now() - 10 * 60 * 1000) } }
+  );
+  const hb2 = await request(app)
+    .post('/api/auth/heartbeat')
+    .set('Authorization', `Bearer ${userLogin.body.token}`);
+  assert.equal(hb2.status, 200);
+  assert.equal(hb2.body.updated, true);
+
+  // Logout marks user offline immediately
+  const logoutRes = await request(app)
+    .post('/api/auth/logout')
+    .set('Authorization', `Bearer ${userLogin.body.token}`);
+  assert.equal(logoutRes.status, 200);
+
   const adminLogin = await request(app).post('/api/auth/login').send({
     email: 'admin@example.com',
     password: 'AdminPassword123'
@@ -83,16 +113,39 @@ test('enforces admin-only access on /api/admin routes', async () => {
   assert.equal(adminLogin.status, 200);
   assert.equal(adminLogin.body.user.role, 'admin');
 
+  // Overview stats: 2 total users (1 admin online, 1 regular user offline after logout)
   const overview = await request(app)
     .get('/api/admin/overview')
     .set('Authorization', `Bearer ${adminLogin.body.token}`);
   assert.equal(overview.status, 200);
+  assert.equal(overview.body.overview.totalUsers, 2);
+  assert.equal(overview.body.overview.activeUsers, 1);
+  assert.equal(overview.body.overview.offlineUsers, 1);
   assert.equal(overview.body.overview.admins, 1);
+  assert.equal(overview.body.overview.normalUsers, 1);
 
-  const users = await request(app)
-    .get('/api/admin/users')
+  // Filter by role=user & status=offline
+  const offlineUsers = await request(app)
+    .get('/api/admin/users?role=user&status=offline&q=regular')
     .set('Authorization', `Bearer ${adminLogin.body.token}`);
-  assert.equal(users.status, 200);
-  assert.ok(users.body.users.length >= 2);
-  assert.equal(users.body.users[0].password, undefined);
+  assert.equal(offlineUsers.status, 200);
+  assert.equal(offlineUsers.body.users.length, 1);
+  assert.equal(offlineUsers.body.users[0].email, 'regular@example.com');
+  assert.equal(offlineUsers.body.users[0].isOnline, false);
+  assert.equal(offlineUsers.body.users[0].password, undefined);
+
+  // Filter by status=online
+  const onlineUsers = await request(app)
+    .get('/api/admin/users?status=online')
+    .set('Authorization', `Bearer ${adminLogin.body.token}`);
+  assert.equal(onlineUsers.status, 200);
+  assert.equal(onlineUsers.body.users.length, 1);
+  assert.equal(onlineUsers.body.users[0].email, 'admin@example.com');
+  assert.equal(onlineUsers.body.users[0].isOnline, true);
+
+  // Invalid query filter returns 400
+  const invalidFilter = await request(app)
+    .get('/api/admin/users?role=superadmin')
+    .set('Authorization', `Bearer ${adminLogin.body.token}`);
+  assert.equal(invalidFilter.status, 400);
 });

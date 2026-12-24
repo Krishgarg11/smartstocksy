@@ -28,6 +28,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ['user', 'admin'],
       default: 'user'
+    },
+    lastSeenAt: {
+      type: Date,
+      default: null,
+      index: true
     }
   },
   { timestamps: true }
@@ -44,7 +49,14 @@ userSchema.methods.comparePassword = function comparePassword(candidate) {
 };
 
 userSchema.methods.toSafeObject = function toSafeObject() {
-  return { id: this._id.toString(), name: this.name, email: this.email, role: this.role, createdAt: this.createdAt };
+  return {
+    id: this._id.toString(),
+    name: this.name,
+    email: this.email,
+    role: this.role,
+    lastSeenAt: this.lastSeenAt || null,
+    createdAt: this.createdAt
+  };
 };
 
 export default mongoose.model('User', userSchema);
