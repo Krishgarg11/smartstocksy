@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   FileBarChart,
+  HelpCircle,
   History,
   LayoutDashboard,
   LogOut,
@@ -28,12 +29,18 @@ import api from './api.js';
 import Dashboard from './Dashboard.jsx';
 import Landing from './Landing.jsx';
 import Reports from './Reports.jsx';
+import OnboardingTour from './components/OnboardingTour.jsx';
 import { EmptyState, Modal, PageHeader, Pagination } from './components/ui.jsx';
 
 function Shell({ children }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [alertCount, setAlertCount] = useState(0);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourKey, setTourKey] = useState(() => {
+    const uid = localStorage.getItem('smartstocksy_user_id');
+    return uid ? `smartstocksy_tour_done_${uid}` : null;
+  });
   const path = useLocation().pathname;
 
   const refreshAlerts = () =>
@@ -50,6 +57,38 @@ function Shell({ children }) {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    const ensureTourState = async () => {
+      let key = tourKey;
+      if (!key) {
+        try {
+          const { data } = await api.get('/auth/me');
+          if (data.user?.id) {
+            localStorage.setItem('smartstocksy_user_id', data.user.id);
+            key = `smartstocksy_tour_done_${data.user.id}`;
+            if (active) setTourKey(key);
+          }
+        } catch {
+          key = 'smartstocksy_tour_done_default';
+        }
+      }
+      if (active && key && !localStorage.getItem(key)) {
+        setTourOpen(true);
+      }
+    };
+    ensureTourState();
+    return () => {
+      active = false;
+    };
+  }, [tourKey]);
+
+  const completeTour = () => {
+    const key = tourKey || 'smartstocksy_tour_done_default';
+    localStorage.setItem(key, 'true');
+    setTourOpen(false);
+  };
+
+  useEffect(() => {
     setOpen(false);
   }, [path]);
 
@@ -58,6 +97,7 @@ function Shell({ children }) {
       await api.post('/auth/logout');
     } finally {
       localStorage.removeItem('smartstocksy_token');
+      localStorage.removeItem('smartstocksy_user_id');
       navigate('/login');
     }
   };
@@ -194,7 +234,18 @@ function Shell({ children }) {
           ))}
         </nav>
 
-        <div className="mt-4 border-t border-white/[0.07] pt-3">
+        <div className="mt-4 space-y-1 border-t border-white/[0.07] pt-3">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setTourOpen(true);
+            }}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-cyan-300"
+          >
+            <HelpCircle size={17} />
+            Help / Restart Tour
+          </button>
           <button
             type="button"
             onClick={logout}
@@ -226,6 +277,15 @@ function Shell({ children }) {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setTourOpen(true)}
+              className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-cyan-400/40 hover:bg-white/[0.08] hover:text-white sm:inline-flex"
+              aria-label="Open workspace tour"
+            >
+              <HelpCircle size={15} className="text-cyan-400" />
+              Tour
+            </button>
             <Link
               to="/alerts"
               className="relative rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-slate-300 transition hover:border-violet-400/40 hover:bg-white/[0.08] hover:text-white"
@@ -243,6 +303,8 @@ function Shell({ children }) {
 
         <main className="mx-auto max-w-7xl p-5 md:p-8">{children}</main>
       </div>
+
+      <OnboardingTour open={tourOpen} onClose={completeTour} onFinish={completeTour} />
     </div>
   );
 }
