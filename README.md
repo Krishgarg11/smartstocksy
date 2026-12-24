@@ -128,6 +128,8 @@ Re-running the command with the same email will not create duplicate accounts.
 
 ## API Overview
 
+See [docs/API.md](docs/API.md) for the complete request/response and status-code reference.
+
 | Prefix | Purpose | Auth |
 | --- | --- | --- |
 | `GET /api/health` | Service health check | Public |
