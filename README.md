@@ -9,7 +9,7 @@ SmartStocksy is a full-stack MERN inventory management and operations command ce
 - **Atomic Stock Engine**: Stock IN and Stock OUT adjustments with integer validation, negative-stock prevention, and a filterable transaction history ledger.
 - **Suppliers & Purchase Orders**: Vendor directory and PO lifecycle (`DRAFT` -> `ORDERED` -> `PARTIALLY_RECEIVED` / `RECEIVED` / `CANCELLED`) with automatic stock-in updates on receipt.
 - **Customers & Sales Orders**: Customer directory and sales order lifecycle (`DRAFT` -> `CONFIRMED` -> `PARTIALLY_FULFILLED` / `FULFILLED` / `CANCELLED`) with automatic stock deductions.
-- **Low-Stock Alerts & Reports**: Real-time low-stock and out-of-stock monitoring, date-filtered valuation/sales/purchase reports, and one-click CSV exports.
+- **Low-Stock Alerts & Reports**: Real-time low-stock and out-of-stock monitoring, date-filtered valuation/sales/purchase reports in Indian Rupees (`₹` / `en-IN`), and one-click CSV exports.
 - **Authentication, RBAC & Onboarding**: JWT authentication, `user` and `admin` roles, idempotent admin setup, browser password-manager support, and an interactive first-time user onboarding tour.
 
 ## Technology Stack

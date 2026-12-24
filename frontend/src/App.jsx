@@ -34,6 +34,7 @@ import Landing from './Landing.jsx';
 import Reports from './Reports.jsx';
 import OnboardingTour from './components/OnboardingTour.jsx';
 import { EmptyState, Modal, PageHeader, Pagination, TableSkeleton } from './components/ui.jsx';
+import { formatCurrency } from './utils/currency.js';
 
 const HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000;
 const HEARTBEAT_MIN_GAP_MS = 90 * 1000;
@@ -837,7 +838,7 @@ function Products() {
                         <span className="font-bold text-white">{p.stock}</span>{' '}
                         <span className="text-xs text-slate-500">/ min {p.minStockLevel}</span>
                       </td>
-                      <td className="font-mono text-cyan-300">${Number(p.sellingPrice).toFixed(2)}</td>
+                      <td className="font-mono text-cyan-300">{formatCurrency(p.sellingPrice)}</td>
                       <td>
                         <span className={klass}>{label}</span>
                       </td>
@@ -1161,7 +1162,7 @@ function PurchaseOrders() {
 
           <div className="mb-4 flex items-center justify-between rounded-xl border border-violet-400/20 bg-violet-500/10 px-4 py-3 text-sm font-bold text-violet-200">
             <span>Estimated total</span>
-            <span className="font-mono text-cyan-300">${total.toFixed(2)}</span>
+            <span className="font-mono text-cyan-300">{formatCurrency(total)}</span>
           </div>
 
           <button className="button-primary w-full" disabled={saving}>
@@ -1220,7 +1221,7 @@ function PurchaseOrders() {
                     <tr key={order._id}>
                       <td className="font-mono font-semibold text-white">{order.orderNumber}</td>
                       <td>{order.supplier?.name || '—'}</td>
-                      <td className="font-mono text-cyan-300">${Number(order.totalAmount).toFixed(2)}</td>
+                      <td className="font-mono text-cyan-300">{formatCurrency(order.totalAmount)}</td>
                       <td>
                         <span className={badge(order.status)}>{order.status.replaceAll('_', ' ')}</span>
                       </td>
@@ -1259,7 +1260,7 @@ function PurchaseOrders() {
         >
           <p className="mb-4 text-sm text-slate-400">
             {details.supplier?.name || 'Supplier'} ·{' '}
-            <span className="font-mono text-cyan-300">${Number(details.totalAmount).toFixed(2)}</span>
+            <span className="font-mono text-cyan-300">{formatCurrency(details.totalAmount)}</span>
           </p>
           <div className="mb-5 flex flex-wrap items-center gap-2.5">
             <span className={badge(details.status)}>{details.status.replaceAll('_', ' ')}</span>
@@ -1298,7 +1299,7 @@ function PurchaseOrders() {
                       <td className="font-mono">{item.orderedQuantity}</td>
                       <td className="font-mono">{item.receivedQuantity}</td>
                       <td className="font-mono">{remaining}</td>
-                      <td className="font-mono text-cyan-300">${Number(item.unitCost).toFixed(2)}</td>
+                      <td className="font-mono text-cyan-300">{formatCurrency(item.unitCost)}</td>
                       <td>
                         {['ORDERED', 'PARTIALLY_RECEIVED'].includes(details.status) && remaining > 0 ? (
                           <input
@@ -1783,7 +1784,7 @@ function SalesOrders() {
                 </button>
               </div>
               <p className="mt-1 font-mono text-xs text-slate-400">
-                {i.orderedQuantity} units · ${Number(i.unitPrice).toFixed(2)}
+                {i.orderedQuantity} units · {formatCurrency(i.unitPrice)}
               </p>
             </div>
           ))}
@@ -1799,7 +1800,7 @@ function SalesOrders() {
 
           <div className="mb-4 flex justify-between rounded-xl border border-violet-400/20 bg-violet-500/10 p-3.5 text-sm font-bold text-violet-200">
             <span>Total</span>
-            <span className="font-mono text-cyan-300">${total.toFixed(2)}</span>
+            <span className="font-mono text-cyan-300">{formatCurrency(total)}</span>
           </div>
 
           <button className="button-primary w-full" disabled={!form.customerId || !form.items.length}>
@@ -1857,7 +1858,7 @@ function SalesOrders() {
                     <tr key={o._id}>
                       <td className="font-mono font-semibold text-white">{o.orderNumber}</td>
                       <td>{o.customer?.name}</td>
-                      <td className="font-mono text-cyan-300">${Number(o.totalAmount).toFixed(2)}</td>
+                      <td className="font-mono text-cyan-300">{formatCurrency(o.totalAmount)}</td>
                       <td>
                         <span className={badge(o.status)}>{o.status.replaceAll('_', ' ')}</span>
                       </td>

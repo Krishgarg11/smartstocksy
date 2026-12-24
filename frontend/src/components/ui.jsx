@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react';
+import { formatCurrency } from '../utils/currency.js';
 
 export function useCountUp(target, duration = 700) {
   const numeric = Number(target) || 0;
@@ -21,11 +22,14 @@ export function useCountUp(target, duration = 700) {
   return value;
 }
 
-export function CountUpNumber({ value, decimals = 0, prefix = '', suffix = '' }) {
+export function CountUpNumber({ value, decimals = 0, prefix = '', suffix = '', currency = false }) {
   const animated = useCountUp(value);
+  if (currency) {
+    return <>{formatCurrency(animated)}</>;
+  }
   const formatted = decimals > 0
-    ? animated.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
-    : Math.round(animated).toLocaleString();
+    ? animated.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+    : Math.round(animated).toLocaleString('en-IN');
   return <>{prefix}{formatted}{suffix}</>;
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, FileBarChart, Package, ShoppingCart, TrendingUp } from 'lucide-react';
 import api from './api.js';
 import { CountUpNumber, EmptyState, PageHeader } from './components/ui.jsx';
+import { formatCurrency } from './utils/currency.js';
 
 function downloadCsv(name, rows) {
   if (!rows.length) return;
@@ -97,19 +98,19 @@ export default function Reports() {
         <div className="card card-hover p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Inventory value</p>
           <p className="mt-2 font-mono text-2xl font-bold text-cyan-300">
-            <CountUpNumber value={d.inventory.valuation || 0} decimals={2} prefix="$" />
+            <CountUpNumber value={d.inventory.valuation || 0} currency />
           </p>
         </div>
         <div className="card card-hover p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Sales fulfilled</p>
           <p className="mt-2 font-mono text-2xl font-bold text-emerald-300">
-            <CountUpNumber value={d.sales.fulfilledAmount || 0} decimals={2} prefix="$" />
+            <CountUpNumber value={d.sales.fulfilledAmount || 0} currency />
           </p>
         </div>
         <div className="card card-hover p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Purchases received</p>
           <p className="mt-2 font-mono text-2xl font-bold text-violet-300">
-            <CountUpNumber value={d.purchases.receivedAmount || 0} decimals={2} prefix="$" />
+            <CountUpNumber value={d.purchases.receivedAmount || 0} currency />
           </p>
         </div>
         <div className="card card-hover p-5">
@@ -154,7 +155,7 @@ export default function Reports() {
                       <td className="font-semibold text-white">{p.name}</td>
                       <td className="font-mono text-xs text-slate-400">{p.SKU}</td>
                       <td className="font-mono">{p.stock}</td>
-                      <td className="font-mono text-cyan-300">${Number(p.valuation || 0).toFixed(2)}</td>
+                      <td className="font-mono text-cyan-300">{formatCurrency(p.valuation)}</td>
                     </tr>
                   ))}
                 </tbody>
