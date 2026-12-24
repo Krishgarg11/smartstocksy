@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { cloneElement, isValidElement, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -19,23 +19,30 @@ import {
   Package,
   Plus,
   Search,
+  Shield,
   ShoppingCart,
   Tags,
   Trash2,
   UserRound,
+  Users,
   X
 } from 'lucide-react';
 import api from './api.js';
+import { AdminDashboard, AdminUsers } from './AdminPanel.jsx';
 import Dashboard from './Dashboard.jsx';
 import Landing from './Landing.jsx';
 import Reports from './Reports.jsx';
 import OnboardingTour from './components/OnboardingTour.jsx';
 import { EmptyState, Modal, PageHeader, Pagination } from './components/ui.jsx';
 
+const HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000;
+const HEARTBEAT_MIN_GAP_MS = 90 * 1000;
+
 function Shell({ children }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [alertCount, setAlertCount] = useState(0);
+  const [user, setUser] = useState(null);
   const [tourOpen, setTourOpen] = useState(false);
   const [tourKey, setTourKey] = useState(() => {
     const uid = localStorage.getItem('smartstocksy_user_id');
@@ -58,29 +65,51 @@ function Shell({ children }) {
 
   useEffect(() => {
     let active = true;
-    const ensureTourState = async () => {
+    const loadProfileAndTour = async () => {
       let key = tourKey;
-      if (!key) {
-        try {
-          const { data } = await api.get('/auth/me');
-          if (data.user?.id) {
-            localStorage.setItem('smartstocksy_user_id', data.user.id);
-            key = `smartstocksy_tour_done_${data.user.id}`;
-            if (active) setTourKey(key);
-          }
-        } catch {
-          key = 'smartstocksy_tour_done_default';
+      try {
+        const { data } = await api.get('/auth/me');
+        if (active && data.user) {
+          setUser(data.user);
+          localStorage.setItem('smartstocksy_user_id', data.user.id);
+          key = `smartstocksy_tour_done_${data.user.id}`;
+          setTourKey(key);
         }
+      } catch {
+        key = key || 'smartstocksy_tour_done_default';
       }
       if (active && key && !localStorage.getItem(key)) {
         setTourOpen(true);
       }
     };
-    ensureTourState();
+    loadProfileAndTour();
     return () => {
       active = false;
     };
-  }, [tourKey]);
+  }, []);
+
+  useEffect(() => {
+    const sendHeartbeat = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!localStorage.getItem('smartstocksy_token')) return;
+      const last = Number(localStorage.getItem('smartstocksy_last_heartbeat') || 0);
+      const now = Date.now();
+      if (now - last < HEARTBEAT_MIN_GAP_MS) return;
+      localStorage.setItem('smartstocksy_last_heartbeat', String(now));
+      api.post('/auth/heartbeat').catch(() => {});
+    };
+
+    sendHeartbeat();
+    const interval = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') sendHeartbeat();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   const completeTour = () => {
     const key = tourKey || 'smartstocksy_tour_done_default';
@@ -98,6 +127,7 @@ function Shell({ children }) {
     } finally {
       localStorage.removeItem('smartstocksy_token');
       localStorage.removeItem('smartstocksy_user_id');
+      localStorage.removeItem('smartstocksy_last_heartbeat');
       navigate('/login');
     }
   };
@@ -128,10 +158,25 @@ function Shell({ children }) {
         { to: '/customers', label: 'Customers', icon: UserRound },
         { to: '/sales-orders', label: 'Sales orders', icon: ShoppingCart }
       ]
-    }
+    },
+    ...(user?.role === 'admin'
+      ? [
+          {
+            label: 'Admin',
+            items: [
+              { to: '/admin', label: 'Admin Dashboard', icon: Shield, end: true },
+              { to: '/admin/users', label: 'User Management', icon: Users }
+            ]
+          }
+        ]
+      : [])
   ];
 
-  const pageTitle = path.includes('categories')
+  const pageTitle = path.startsWith('/admin/users')
+    ? 'User management'
+    : path.startsWith('/admin')
+      ? 'Admin dashboard'
+      : path.includes('categories')
     ? 'Categories'
     : path.includes('suppliers')
       ? 'Suppliers'
@@ -197,10 +242,11 @@ function Shell({ children }) {
                 {group.label}
               </p>
               <div className="space-y-1">
-                {group.items.map(({ to, label, icon: Icon, badge }) => (
+                {group.items.map(({ to, label, icon: Icon, badge, end }) => (
                   <NavLink
                     key={to}
                     to={to}
+                    end={end}
                     className={({ isActive }) =>
                       `group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
                         isActive
@@ -235,6 +281,17 @@ function Shell({ children }) {
         </nav>
 
         <div className="mt-4 space-y-1 border-t border-white/[0.07] pt-3">
+          {user && (
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-white">{user.name || 'Workspace User'}</p>
+                <p className="truncate font-mono text-[10px] text-slate-400">{user.email}</p>
+              </div>
+              <span className={user.role === 'admin' ? 'badge-purple shrink-0' : 'badge-blue shrink-0'}>
+                {user.role === 'admin' ? 'Admin' : 'User'}
+              </span>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -301,10 +358,12 @@ function Shell({ children }) {
           </div>
         </header>
 
-        <main className="mx-auto max-w-7xl p-5 md:p-8">{children}</main>
+        <main className="mx-auto max-w-7xl p-5 md:p-8">
+          {isValidElement(children) ? cloneElement(children, { user }) : children}
+        </main>
       </div>
 
-      <OnboardingTour open={tourOpen} onClose={completeTour} onFinish={completeTour} />
+      <OnboardingTour open={tourOpen} onClose={completeTour} onFinish={completeTour} user={user} />
     </div>
   );
 }
@@ -392,6 +451,7 @@ function Login() {
       else localStorage.removeItem('smartstocksy_remembered_email');
       localStorage.setItem('smartstocksy_token', data.token);
       if (data.user?.id) localStorage.setItem('smartstocksy_user_id', data.user.id);
+      sessionStorage.setItem('smartstocksy_just_logged_in', '1');
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Unable to sign in');
@@ -473,6 +533,7 @@ function Register() {
       });
       localStorage.setItem('smartstocksy_token', data.token);
       if (data.user?.id) localStorage.setItem('smartstocksy_user_id', data.user.id);
+      sessionStorage.setItem('smartstocksy_just_logged_in', '1');
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Unable to create account');
@@ -2885,6 +2946,8 @@ export default function App() {
       <Route path="/stock" element={<Protected><StockManagement /></Protected>} />
       <Route path="/transactions" element={<Protected><TransactionHistory /></Protected>} />
       <Route path="/alerts" element={<Protected><Alerts /></Protected>} />
+      <Route path="/admin" element={<Protected><AdminDashboard /></Protected>} />
+      <Route path="/admin/users" element={<Protected><AdminUsers /></Protected>} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );

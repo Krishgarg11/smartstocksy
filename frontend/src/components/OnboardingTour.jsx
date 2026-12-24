@@ -16,6 +16,7 @@ import {
   UserRound
 } from 'lucide-react';
 import { Modal } from './ui.jsx';
+import { getFirstName } from '../utils/greeting.js';
 
 const TOUR_STEPS = [
   {
@@ -122,12 +123,14 @@ const TOUR_STEPS = [
   }
 ];
 
-export default function OnboardingTour({ open, onClose, onFinish }) {
+export default function OnboardingTour({ open, onClose, onFinish, user }) {
   const [step, setStep] = useState(0);
   const current = TOUR_STEPS[step];
   const Icon = current.icon || Boxes;
   const isLast = step === TOUR_STEPS.length - 1;
   const progress = ((step + 1) / TOUR_STEPS.length) * 100;
+  const firstName = getFirstName(user);
+  const modalTitle = step === 0 && firstName ? `Welcome to SmartStocksy, ${firstName}!` : current.title;
 
   const handleSkip = () => {
     setStep(0);
@@ -144,7 +147,7 @@ export default function OnboardingTour({ open, onClose, onFinish }) {
       open={open}
       onClose={handleSkip}
       subtitle={current.eyebrow}
-      title={current.title}
+      title={modalTitle}
       maxWidth="max-w-2xl"
     >
       {/* Step progress bar */}

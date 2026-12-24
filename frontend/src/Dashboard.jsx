@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import api from './api.js';
 import { CountUpNumber, EmptyState, PageHeader } from './components/ui.jsx';
+import { formatTimeGreeting, formatWelcomeBack } from './utils/greeting.js';
 
 const STATUS_META = {
   'In stock': {
@@ -124,12 +125,17 @@ function StockDonut({ statusData }) {
   );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ user }) {
   const [data, setData] = useState(null);
   const [topProducts, setTopProducts] = useState([]);
   const [alerts, setAlerts] = useState({ lowStock: [], outOfStock: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [justLoggedIn, setJustLoggedIn] = useState(() => {
+    const flag = sessionStorage.getItem('smartstocksy_just_logged_in');
+    if (flag) sessionStorage.removeItem('smartstocksy_just_logged_in');
+    return Boolean(flag);
+  });
 
   useEffect(() => {
     Promise.all([
@@ -245,9 +251,21 @@ export default function Dashboard() {
 
   return (
     <div className="page-enter space-y-6">
+      {justLoggedIn && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-violet-400/25 bg-gradient-to-r from-violet-500/15 to-cyan-500/10 px-4 py-3 text-sm text-violet-100">
+          <span className="font-semibold">{formatWelcomeBack(user)}</span>
+          <button
+            type="button"
+            onClick={() => setJustLoggedIn(false)}
+            className="text-xs font-semibold text-slate-400 transition hover:text-white"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       <PageHeader
         eyebrow="Command Center"
-        title="Inventory overview"
+        title={formatTimeGreeting(user)}
         description="Real-time stock telemetry, category distribution, and ledger activity."
         actions={
           <>
